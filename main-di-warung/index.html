@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Main di Warung · BIPA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+/* Permainan: kartu paper, tombol bergaya kontrol Portal BIPA */
+.board{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:24px}
+.board button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line-strong);background:var(--paper);color:var(--ink);cursor:pointer}
+.board button:hover:not(:disabled){background:var(--sunken)}
+.board button.pri,.pri{background:var(--brand)!important;border-color:var(--brand)!important;color:var(--on-brand)!important}
+.board button.sel{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-ink)}
+.board button.right{background:var(--success-soft);border-color:var(--success);color:var(--success)}
+.board button.wrong{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
+.board button:disabled{opacity:.55;cursor:default}
+.board button.right:disabled,.board button.wrong:disabled{opacity:1}
+.prog{display:flex;justify-content:space-between;gap:10px;margin-bottom:12px;font-size:11px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.big{font-size:clamp(40px,9vw,64px);line-height:1.1;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:12px 0;color:var(--brand-strong)}
+.word{font-size:clamp(20px,4vw,26px);line-height:1.3;font-weight:600;color:var(--brand);text-align:center}
+.say{font-size:17px;line-height:1.55;background:var(--sunken);border-radius:10px;padding:14px 16px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:12px}
+.opts button{text-align:left;font-size:16px;padding:10px 14px!important;height:auto}
+.fb{min-height:48px;margin-top:12px;font-size:15px;font-weight:600;text-align:center}
+.fb.ok{color:var(--success)}.fb.no{color:var(--danger)}
+.money{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin:14px 0}
+.board .note{border-radius:10px;padding:8px 6px;text-align:center;font-weight:700;border:1px solid var(--line-strong);min-height:58px;line-height:1.15;background:var(--paper)}
+.board .note small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.board .coin{border-radius:999px;background:var(--sunken)}
+.paid{display:flex;flex-wrap:wrap;gap:4px;min-height:28px}
+.paid span{background:var(--brand-soft);color:var(--brand-ink);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
+.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:12px 0}
+.mi{display:flex;justify-content:space-between;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.mi b{font-weight:600}.mi small{display:block;font-size:12px;color:var(--muted)}
+.ctr{display:flex;align-items:center;gap:4px}
+.board .ctr button{min-height:36px;min-width:36px;padding:0}
+.ctr output{min-width:22px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.grp{margin:12px 0}.grp p{margin:0 0 6px;font-size:11px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;min-height:56px;padding:8px;border-radius:10px}
+.chips.ansline{background:var(--sunken);border:1px dashed var(--line-strong)}
+.prompt{font-size:18px;line-height:24px;font-weight:600;text-align:center;margin:4px 0 12px}
+.levels{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.levels button,.levels .pri{font:inherit;font-weight:600;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--paper);color:var(--ink);cursor:pointer}
+input.ans{font:inherit;font-size:24px;font-weight:700;text-align:center;min-height:52px;padding:0 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--paper);color:var(--ink);width:min(300px,100%);font-variant-numeric:tabular-nums}
+.hint{font-size:12px;line-height:18px;color:var(--muted)}
+.miss{padding-left:18px}.miss li{margin:8px 0}
+.sync{font-size:12px}
+</style>
+</head>
+<body>
+<header class="top"><div class="w">
+<div class="brandmark"><div class="logo">BI</div><div><h1>Main di Warung</h1><div class="t-small" id="ttl">BIPA · Permainan angka dan memesan</div></div></div>
+<div class="me hidden" id="me"><span class="badge b-brand" id="me-name"></span><span class="badge b-neu num" id="me-code"></span><span class="badge b-ok num" id="me-score"></span><span class="sync t-small" id="sync"></span></div>
+</div>
+<nav class="tabs hidden" id="tabs"></nav>
+</header>
+<main>
+<section id="join" class="narrow hidden"><div class="card stack pop">
+<div><h2>Masuk ke kelas</h2><p class="lead">Tulis kode kelas dari dosen dan nama Anda. <i>Enter the class code and your name.</i></p></div>
+<form id="jf" class="stack">
+<label class="f">Kode kelas<input class="in big" id="j-code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="123456" required></label>
+<label class="f">Nama Anda<input class="in" id="j-name" maxlength="40" autocomplete="name" placeholder="Nama depan dan belakang" required></label>
+<div id="j-err" class="err hidden" role="alert"></div>
+<button class="btn pri" id="j-btn" type="submit">Masuk dan mulai bermain</button>
+</form>
+<p class="t-small">Hanya dosen yang melihat nilai semua mahasiswa. Anda hanya melihat nilai Anda sendiri.</p>
+</div></section>
+<div id="game" class="hidden">
+<section id="s-dengar"><h2>1 · Dengar Angka</h2><p class="lead">Dengarkan, lalu tulis angkanya. <i>Listen and type the number.</i></p><div id="g-dengar"></div></section>
+<section id="s-harga"><h2>2 · Baca Harga</h2><p class="lead">Pilih cara membaca yang benar. <i>Choose the correct reading.</i></p><div id="g-harga"></div></section>
+<section id="s-bayar"><h2>3 · Bayar Pas</h2><p class="lead">Baca totalnya, lalu bayar dengan uang pas. <i>Read the total and pay the exact amount.</i></p><div id="g-bayar"></div></section>
+<section id="s-penjual"><h2>4 · Jadi Penjual</h2><p class="lead">Pembeli memesan. Siapkan pesanannya dan hitung totalnya. <i>You are the seller.</i></p><div id="g-penjual"></div></section>
+<section id="s-susun"><h2>5 · Susun Kalimat</h2><p class="lead">Susun kata menjadi kalimat untuk memesan. <i>Put the words in order.</i></p><div id="g-susun"></div></section>
+<section id="s-negasi"><h2>6 · Negasi</h2><p class="lead">tidak · bukan · belum · jangan · tanpa</p><div id="g-negasi"></div></section>
+<section id="s-hasil"><div class="card"><h2>Nilai saya</h2><div id="hasil"></div></div></section>
+</div>
+</main>
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const S=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
+function t(n){n=Math.floor(n);
+ if(n<12)return S[n];
+ if(n<20)return S[n-10]+' belas';
+ if(n<100)return S[Math.floor(n/10)]+' puluh'+(n%10?' '+S[n%10]:'');
+ if(n<200)return 'seratus'+(n>100?' '+t(n-100):'');
+ if(n<1000)return S[Math.floor(n/100)]+' ratus'+(n%100?' '+t(n%100):'');
+ if(n<2000)return 'seribu'+(n>1000?' '+t(n-1000):'');
+ if(n<1e6)return t(n/1000)+' ribu'+(n%1000?' '+t(n%1000):'');
+ if(n<1e9)return t(n/1e6)+' juta'+(n%1e6?' '+t(n%1e6):'');
+ return ''}
+const W=n=>n===0?'nol':t(n);
+const rp=n=>'Rp'+n.toLocaleString('id-ID');
+const dig=s=>parseInt(String(s).replace(/\D/g,''),10);
+let voice=null,hasVoice=false;
+function pv(){try{const v=speechSynthesis.getVoices();voice=v.find(x=>/^id/i.test(x.lang))||null;hasVoice=!!voice}catch(e){}}
+try{pv();speechSynthesis.onvoiceschanged=pv}catch(e){}
+function speak(s){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang='id-ID';if(voice)u.voice=voice;u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+
+const MODES={dengar:'Dengar Angka',harga:'Baca Harga',bayar:'Bayar Pas',penjual:'Jadi Penjual',susun:'Susun Kalimat',negasi:'Negasi'};
+const TABS=['dengar','harga','bayar','penjual','susun','negasi','hasil'];
+let R={},SES=null,cur='dengar';
+function blank(){R={};for(const k in MODES)R[k]={ok:0,n:0,miss:[]}}
+blank();
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+function totals(){let ok=0,n=0;for(const k in MODES){ok+=R[k].ok;n+=R[k].n}return{ok,n}}
+
+/* sinkron ke server */
+let syncT=null,closed=false;
+function setSync(txt,cls){const s=$('#sync');s.textContent=txt;s.style.color=cls==='no'?'var(--danger)':cls==='ok'?'var(--success)':'var(--muted)'}
+function queueSync(){if(!SES||closed)return;clearTimeout(syncT);setSync('Menyimpan…');syncT=setTimeout(doSync,600)}
+async function doSync(){const tt=totals();const slim={};for(const k in MODES)slim[k]={ok:R[k].ok,n:R[k].n,miss:R[k].miss.slice(-25)};
+ try{const ok=await MDW_DB.rpc('mdw_submit',{p_player:SES.player,p_token:SES.token,p_results:slim,p_score:tt.ok,p_answered:tt.n});
+  if(ok===false){closed=true;setSync('Kelas ditutup dosen. Nilai baru tidak tersimpan.','no')}else setSync('Tersimpan','ok')}
+ catch(e){setSync('Belum tersimpan, mencoba lagi…','no');clearTimeout(syncT);syncT=setTimeout(doSync,5000)}}
+function save(){if(SES)ls.set('mdw-r-'+SES.player,R);header();tabs()}
+function rec(m,ok,q,you,right){R[m].n++;if(ok)R[m].ok++;else R[m].miss.push({q,you,right});save();queueSync()}
+function header(){if(!SES)return;const tt=totals();$('#me-name').textContent=SES.name;$('#me-code').textContent='Kelas '+SES.code;$('#me-score').textContent='Skor '+tt.ok+' / '+tt.n}
+
+function tabs(){$('#tabs').innerHTML=TABS.map((k,i)=>`<a href="#${k}" aria-current="${cur===k}">${k==='hasil'?'Nilai saya':(i+1)+' · '+MODES[k]}${R[k]&&R[k].n?` <small class="num">${R[k].ok}/${R[k].n}</small>`:''}</a>`).join('')}
+function route(){if(!SES)return;const h=location.hash.slice(1);cur=TABS.includes(h)?h:'dengar';TABS.forEach(k=>document.getElementById('s-'+k).classList.toggle('hidden',k!==cur));tabs();if(cur==='hasil')showHasil();scrollTo(0,0)}
+addEventListener('hashchange',route);
+
+function done(el,m,again){el.innerHTML=`<div class="board pop center"><h3>Selesai!</h3><p style="font-size:18px">Skor Anda di permainan ini: <b class="num">${R[m].ok}</b> dari <b class="num">${R[m].n}</b></p><div class="row center"><button data-a>Main lagi</button><a href="#${TABS[TABS.indexOf(m)+1]}"><button class="pri">Permainan berikutnya →</button></a></div></div>`;el.querySelector('[data-a]').onclick=again}
+
+function startGames(){
+/* 1 Dengar Angka */
+{const el=$('#g-dengar');const LV=[['0–30',()=>rnd(0,30)],['100–999',()=>rnd(100,999)],['Ribuan',()=>rnd(1,200)*500],['Harga (Rp)',()=>rnd(2,300)*500]];
+let lv=0,i=0,n=0,hint=false,answered=false;const N=10;
+function start(){i=0;next()}
+function next(){if(i>=N){done(el,'dengar',start);return}n=LV[lv][1]();hint=false;answered=false;draw();setTimeout(()=>play(),300)}
+function play(){speak(lv===3?W(n)+' rupiah':W(n))}
+function draw(){el.innerHTML=`<div class="levels">${LV.map((l,k)=>`<button class="${k===lv?'pri':''}" data-l="${k}">${l[0]}</button>`).join('')}</div>
+<div class="board pop"><div class="prog"><span>Soal ${i+1} / ${N}</span><span>Skor ${R.dengar.ok}</span></div>
+<div class="row center"><button class="pri" id="d-play" style="font-size:22px;padding:12px 28px">Putar suara</button><button id="d-hint">Lihat tulisan</button></div>
+<div class="word" id="d-word" style="min-height:52px;margin-top:12px"></div>
+<div class="row center" style="margin-top:8px"><input class="ans" id="d-in" inputmode="numeric" autocomplete="off" placeholder="${lv>=2?'15000':'25'}"><button class="pri" id="d-ok">Cek</button></div>
+<div class="fb" id="d-fb"></div>
+${hasVoice?'':'<p class="hint">Suara bahasa Indonesia tidak ditemukan di perangkat ini. Pakai “Lihat tulisan”, atau minta guru membacakan.</p>'}</div>`;
+el.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lv=+b.dataset.l;start()});
+$('#d-play').onclick=play;
+$('#d-hint').onclick=()=>{hint=true;$('#d-word').textContent=W(n)+(lv===3?' rupiah':'')};
+const go=()=>{if(answered){i++;next();return}const v=dig($('#d-in').value);if(isNaN(v))return;answered=true;const ok=v===n;
+ rec('dengar',ok&&!hint,'Dengar: '+W(n),isNaN(v)?'—':v.toLocaleString('id-ID'),n.toLocaleString('id-ID'));
+ $('#d-fb').className='fb '+(ok?'ok':'no');$('#d-fb').textContent=(ok?(hint?'Benar, tetapi pakai bantuan tulisan (0 poin). ':'Betul! '):'Belum tepat. ')+n.toLocaleString('id-ID')+' = '+W(n);
+ $('#d-word').textContent=W(n);$('#d-ok').textContent='Berikutnya →'};
+$('#d-ok').onclick=go;$('#d-in').onkeydown=e=>{if(e.key==='Enter')go()};$('#d-in').focus({preventScroll:true})}
+start()}
+
+/* 2 Baca Harga */
+{const el=$('#g-harga');const N=10;let i=0;
+function variants(n){const out=new Set();const k=Math.floor(n/1000),r=n%1000;
+ const sw=x=>{if(x>=11&&x<=19)return (x-10)*10;if(x%10===0&&x>=20&&x<=90)return 10+x/10;return null};
+ const s1=sw(k);if(s1)out.add(s1*1000+r);
+ if(k>=100){const tail=k%100,s2=sw(tail);if(s2)out.add((k-tail+s2)*1000+r)}
+ out.add(n+1000);if(n>1500)out.add(n-500);if(n*10<1e6)out.add(n*10);
+ const opts=[...out].filter(x=>x>0&&x!==n).map(x=>W(x)+' rupiah');
+ const w=W(n);const m=w.replace(/\bseribu\b/,'satu ribu').replace(/\bseratus\b/,'satu ratus').replace(/\bsebelas\b/,'satu belas').replace(/\bsepuluh\b/,'satu puluh');
+ if(m!==w)opts.unshift(m+' rupiah');
+ return shuffle([...new Set(opts)]).slice(0,3)}
+function gen(){return pick([()=>rnd(11,19)*1000,()=>rnd(2,99)*1000,()=>rnd(2,99)*1000+500,()=>rnd(100,300)*1000,()=>rnd(1,9)*100+1000*rnd(1,20)])()}
+function start(){i=0;next()}
+function next(){if(i>=N){done(el,'harga',start);return}const n=gen();const right=W(n)+' rupiah';let o=variants(n);while(o.length<3){const x=rnd(2,200)*500;if(x!==n&&!o.includes(W(x)+' rupiah'))o.push(W(x)+' rupiah')}
+ const all=shuffle([right,...o]);
+ el.innerHTML=`<div class="board pop"><div class="prog"><span>Soal ${i+1} / ${N}</span><span>Skor ${R.harga.ok}</span></div><div class="big">${rp(n)}</div><div class="opts">${all.map(a=>`<button>${esc(a)}</button>`).join('')}</div><div class="fb" id="h-fb"></div><div class="row center"><button class="pri" id="h-next" hidden>Berikutnya →</button></div></div>`;
+ el.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(el.querySelector('.opts .right,.opts .wrong'))return;const ok=b.textContent===right;b.classList.add(ok?'right':'wrong');
+  el.querySelectorAll('.opts button').forEach(x=>{if(x.textContent===right)x.classList.add('right')});rec('harga',ok,rp(n),b.textContent,right);
+  $('#h-fb').className='fb '+(ok?'ok':'no');$('#h-fb').textContent=ok?'Betul!':'Belum tepat.';speak(right);$('#h-next').hidden=false;$('#h-next').focus()});
+ $('#h-next').onclick=()=>{i++;next()}}
+start()}
+
+/* menu data */
+const FOOD=[['nasi goreng',20000,'fried rice'],['soto ayam',18000,'chicken soup'],['bubur ayam',15000,'chicken porridge'],['pecel lele',22000,'fried catfish'],['pepes ikan',25000,'fish in banana leaf'],['ayam goreng',17000,'fried chicken']];
+const DRINK=[['es teh',5000,'iced tea'],['es jeruk',7000,'iced orange'],['kopi',8000,'coffee'],['air mineral',4000,'water']];
+const EXTRA=[['kerupuk',1500],['sambal',2000],['tempe goreng',2500]];
+
+/* 3 Bayar Pas */
+{const el=$('#g-bayar');const N=6;let i=0,total=0,paid=[],items=[];
+const NOTES=[[100000,'#f2a2b0'],[50000,'#8fc3ea'],[20000,'#a8dca0'],[10000,'#c9a3e0'],[5000,'#e3c58f'],[2000,'#b8c4cc'],[1000,'#a9d6c9'],[500,null],[200,null],[100,null]];
+function start(){i=0;next()}
+function next(){if(i>=N){done(el,'bayar',start);return}
+ const f=pick(FOOD),d=pick(DRINK);items=[[f[0],f[1],rnd(1,2)],[d[0],d[1],rnd(1,2)]];if(Math.random()<.6){const e=pick(EXTRA);items.push([e[0],e[1],rnd(1,3)])}
+ total=items.reduce((s,x)=>s+x[1]*x[2],0);paid=[];draw();speak('Semuanya '+W(total)+' rupiah')}
+function draw(){const sum=paid.reduce((a,b)=>a+b,0);
+ el.innerHTML=`<div class="board pop"><div class="prog"><span>Pembeli ${i+1} / ${N}</span><span>Skor ${R.bayar.ok}</span></div>
+ <p class="hint" style="margin:0">Pesanan: ${items.map(x=>x[2]+' '+esc(x[0])).join(', ')}</p>
+ <div class="say" style="margin-top:8px"><b>Penjual:</b> “Semuanya ${esc(W(total))} rupiah.”</div>
+ <div class="row" style="margin-top:6px"><button id="b-say">Putar suara</button></div>
+ <div class="money">${NOTES.map(([v,c])=>`<button class="note ${c?'':'coin'}" style="${c?'background:'+c:''}" data-v="${v}">${v>=1000?(v/1000)+' ribu':v}<small>${rp(v)}</small></button>`).join('')}</div>
+ <p style="margin:0 0 4px"><b>Uang Anda:</b> <span style="font-size:24px;font-weight:900">${rp(sum)}</span></p><div class="paid">${paid.map(v=>`<span>${rp(v)}</span>`).join('')}</div>
+ <div class="row" style="margin-top:10px"><button id="b-undo" ${paid.length?'':'disabled'}>Hapus terakhir</button><button id="b-clear" ${paid.length?'':'disabled'}>Ulangi</button><button class="pri" id="b-pay" ${paid.length?'':'disabled'}>Bayar</button></div>
+ <div class="fb" id="b-fb"></div></div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{paid.push(+b.dataset.v);draw()});
+ $('#b-say').onclick=()=>speak('Semuanya '+W(total)+' rupiah');
+ $('#b-undo').onclick=()=>{paid.pop();draw()};$('#b-clear').onclick=()=>{paid=[];draw()};
+ $('#b-pay').onclick=()=>{const ok=sum===total;rec('bayar',ok,'Total: '+W(total)+' rupiah',rp(sum),rp(total));
+  const fb=$('#b-fb');fb.className='fb '+(ok?'ok':'no');fb.innerHTML=(ok?'Pas! Terima kasih. ':`Belum pas. Totalnya ${rp(total)}. `)+'<br><button class="pri" id="b-next" style="margin-top:8px">Berikutnya →</button>';
+  el.querySelectorAll('.money button,#b-undo,#b-clear,#b-pay').forEach(b=>b.disabled=true);$('#b-next').onclick=()=>{i++;next()};$('#b-next').focus()}}
+start()}
+
+/* 4 Jadi Penjual */
+{const el=$('#g-penjual');const N=5;let i=0,o=null,st=null,hideText=false;
+function gen(){const fs=shuffle(FOOD).slice(0,rnd(1,2)).map(f=>({n:f[0],p:f[1],q:rnd(1,3)}));const d=pick(DRINK);const dq=rnd(1,2);
+ const spicy=pick(['pedas','tidak pedas']);const sambal=pick(['pakai','jangan','pakai']);
+ let dopt='biasa';if(d[0]==='es teh'||d[0]==='kopi')dopt=pick(['biasa','tanpa gula']);else if(d[0]==='es jeruk')dopt=pick(['biasa','tanpa es']);
+ const sapa=pick(['Bu','Pak','Mas','Mbak']);
+ const fl=fs.map(f=>W(f.q)+' porsi '+f.n).join(' dan ');
+ let s=`${sapa}, saya mau pesan ${fl}, ${spicy==='pedas'?'yang pedas':'tidak pedas'}. `;
+ if(sambal==='jangan')s+='Jangan pakai sambal, ya. ';
+ s+=`Minumnya ${d[0]} ${W(dq)}${dopt==='biasa'?'':' '+dopt}. Berapa semuanya?`;
+ const total=fs.reduce((a,f)=>a+f.p*f.q,0)+d[1]*dq;
+ return{fs,d:{n:d[0],p:d[1],q:dq},spicy,sambal,dopt,s,total}}
+function start(){i=0;next()}
+function next(){if(i>=N){done(el,'penjual',start);return}o=gen();st={q:{},spicy:null,sambal:null,dopt:null,total:''};draw();speak(o.s)}
+function draw(){const all=[...FOOD,...DRINK];
+ el.innerHTML=`<div class="board pop"><div class="prog"><span>Pembeli ${i+1} / ${N}</span><span>Skor ${R.penjual.ok}</span></div>
+ <div class="say"><b>Pembeli:</b> <span id="p-s">${hideText?'<i>(teks disembunyikan, dengarkan suaranya)</i>':esc(o.s)}</span></div>
+ <div class="row" style="margin-top:6px"><button id="p-say">Putar suara</button><button id="p-hide">${hideText?'Tampilkan teks':'Sembunyikan teks (lebih sulit)'}</button></div>
+ <div class="menu">${all.map(([n,p,e])=>`<div class="mi"><span><b>${esc(n)}</b><small>${rp(p)} · ${esc(e)}</small></span><span class="ctr"><button data-m="${esc(n)}" aria-label="kurangi ${esc(n)}">−</button><output>${st.q[n]||0}</output><button data-p="${esc(n)}" aria-label="tambah ${esc(n)}">+</button></span></div>`).join('')}</div>
+ <div class="grp"><p>Makanannya</p><div class="row">${['pedas','tidak pedas'].map(v=>`<button data-g="spicy" data-v="${v}" class="${st.spicy===v?'sel':''}">${v}</button>`).join('')}</div></div>
+ <div class="grp"><p>Sambal</p><div class="row">${[['pakai','pakai sambal'],['jangan','jangan pakai sambal']].map(([v,l])=>`<button data-g="sambal" data-v="${v}" class="${st.sambal===v?'sel':''}">${l}</button>`).join('')}</div></div>
+ <div class="grp"><p>Minumannya</p><div class="row">${['biasa','tanpa gula','tanpa es'].map(v=>`<button data-g="dopt" data-v="${v}" class="${st.dopt===v?'sel':''}">${v}</button>`).join('')}</div></div>
+ <div class="grp"><p>Totalnya (angka)</p><div class="row"><input class="ans" id="p-tot" inputmode="numeric" placeholder="45000" value="${esc(st.total)}" autocomplete="off"><button class="pri" id="p-ok">Siapkan pesanan</button></div></div>
+ <div class="fb" id="p-fb" style="text-align:left"></div></div>`;
+ $('#p-say').onclick=()=>speak(o.s);$('#p-hide').onclick=()=>{hideText=!hideText;draw()};
+ el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{st.q[b.dataset.p]=(st.q[b.dataset.p]||0)+1;b.previousElementSibling.textContent=st.q[b.dataset.p]});
+ el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{st.q[b.dataset.m]=Math.max(0,(st.q[b.dataset.m]||0)-1);b.nextElementSibling.textContent=st.q[b.dataset.m]});
+ el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{st[b.dataset.g]=b.dataset.v;st.total=$('#p-tot').value;el.querySelectorAll(`[data-g="${b.dataset.g}"]`).forEach(x=>x.classList.toggle('sel',x===b))});
+ $('#p-tot').oninput=e=>st.total=e.target.value;
+ $('#p-ok').onclick=check}
+function check(){const want={};o.fs.forEach(f=>want[f.n]=f.q);want[o.d.n]=o.d.q;const errs=[];
+ const names=new Set([...Object.keys(want),...Object.keys(st.q).filter(k=>st.q[k]>0)]);
+ for(const k of names){const a=st.q[k]||0,b=want[k]||0;if(a!==b)errs.push(`${k}: Anda ${a}, seharusnya ${b}`)}
+ if(st.spicy!==o.spicy)errs.push(`seharusnya “${o.spicy}”`);
+ if(st.sambal!==o.sambal)errs.push(o.sambal==='jangan'?'pembeli bilang “jangan pakai sambal”':'pembeli tidak menolak sambal: pakai sambal');
+ if(st.dopt!==o.dopt)errs.push(o.dopt==='biasa'?'minumannya biasa saja':`minumannya “${o.dopt}”`);
+ const tv=dig(st.total);if(tv!==o.total)errs.push(`total seharusnya ${rp(o.total)} (${W(o.total)} rupiah)`);
+ const ok=!errs.length;rec('penjual',ok,o.s,ok?'benar':errs.join('; '),rp(o.total));
+ const fb=$('#p-fb');fb.className='fb '+(ok?'ok':'no');
+ fb.innerHTML=(ok?`Pesanan benar! “Semuanya ${esc(W(o.total))} rupiah.”`:'Ada yang belum tepat:<ul style="margin:6px 0">'+errs.map(e=>`<li>${esc(e)}</li>`).join('')+'</ul>')+'<button class="pri" id="p-next">Berikutnya →</button>';
+ if(ok)speak('Semuanya '+W(o.total)+' rupiah');
+ el.querySelectorAll('.board button:not(#p-next):not(#p-say)').forEach(b=>b.disabled=true);$('#p-next').onclick=()=>{i++;next()};$('#p-next').focus()}
+start()}
+
+/* 5 Susun Kalimat */
+{const el=$('#g-susun');const ITEMS=[
+['Order two portions of fried rice.','Saya mau pesan dua porsi nasi goreng.'],
+['Ask if they have iced tea.','Ada es teh?'],
+['Ask how much it costs.','Berapa harganya?'],
+['Ask if it can be made without chilli.','Bisa tanpa cabai?'],
+['Say: this is not my order.','Ini bukan pesanan saya.'],
+['Say: my order hasn’t come yet.','Pesanan saya belum datang.'],
+['Ask: how does it taste?','Bagaimana rasanya?'],
+['Say: don’t use sambal.','Jangan pakai sambal.'],
+['Order one iced tea without sugar.','Saya mau es teh satu tanpa gula.'],
+['Seller asks: what would you like to order?','Mau pesan apa?']];
+let order=[],i=0,ans=[],pool=[];
+function start(){order=shuffle(ITEMS);i=0;next()}
+function next(){if(i>=order.length){done(el,'susun',start);return}const words=order[i][1].split(' ');pool=shuffle(words.map((w,k)=>({w,k})));ans=[];draw()}
+function draw(){el.innerHTML=`<div class="board pop"><div class="prog"><span>Kalimat ${i+1} / ${order.length}</span><span>Skor ${R.susun.ok}</span></div>
+ <p class="prompt">${esc(order[i][0])}</p>
+ <div class="chips ansline" id="k-ans">${ans.map((c,k)=>`<button data-a="${k}">${esc(c.w)}</button>`).join('')||'<span class="hint">Ketuk kata di bawah · Tap the words below</span>'}</div>
+ <div class="chips" id="k-pool">${pool.map((c,k)=>`<button data-k="${k}">${esc(c.w)}</button>`).join('')}</div>
+ <div class="row center"><button class="pri" id="k-ok" ${pool.length?'disabled':''}>Cek</button></div><div class="fb" id="k-fb"></div></div>`;
+ el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ans.push(pool.splice(+b.dataset.k,1)[0]);draw()});
+ el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{pool.push(ans.splice(+b.dataset.a,1)[0]);draw()});
+ $('#k-ok').onclick=()=>{const right=order[i][1],you=ans.map(c=>c.w).join(' ');const ok=you===right;rec('susun',ok,order[i][0],you,right);
+  const fb=$('#k-fb');fb.className='fb '+(ok?'ok':'no');fb.innerHTML=(ok?'Betul! ':'Belum tepat. Jawaban: ')+esc(right)+'<br><button class="pri" id="k-next" style="margin-top:8px">Berikutnya →</button>';speak(right);
+  el.querySelectorAll('#k-ans button,#k-ok').forEach(b=>b.disabled=true);$('#k-next').onclick=()=>{i++;next()};$('#k-next').focus()}}
+start()}
+
+/* 6 Negasi */
+{const el=$('#g-negasi');const Q=[
+['Saya ___ mau pedas.','tidak','tidak + verba/sifat'],['Ini ___ pesanan saya.','bukan','bukan + nomina'],['Pesanan saya ___ datang.','belum','belum = not yet'],
+['___ pakai sambal, ya.','jangan','jangan = larangan'],['Es teh ___ gula.','tanpa','tanpa = without'],['Maaf, sotonya ___ ada.','tidak','tidak ada = not available'],
+['Itu ___ es teh. Itu es jeruk.','bukan','bukan + nomina'],['Saya ___ makan. Saya lapar sekali!','belum','belum = not yet'],['Nasi gorengnya ___ telur, ya.','tanpa','tanpa = without'],['Pecel lelenya ___ enak. Enak sekali!','tidak','tidak + sifat (enak)']];
+const OPT=['tidak','bukan','belum','jangan','tanpa'];let order=[],i=0;
+function start(){order=shuffle(Q);i=0;next()}
+function next(){if(i>=order.length){done(el,'negasi',start);return}const q=order[i];
+ el.innerHTML=`<div class="board pop"><div class="prog"><span>Soal ${i+1} / ${order.length}</span><span>Skor ${R.negasi.ok}</span></div><div class="word" style="margin:18px 0">${esc(q[0]).replace('___','<u>&nbsp;?&nbsp;</u>')}</div>
+ <div class="row center">${OPT.map(o=>`<button data-o="${o}" style="font-size:20px;min-width:110px">${o}</button>`).join('')}</div><div class="fb" id="n-fb"></div></div>`;
+ el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(el.querySelector('.right,.wrong'))return;const ok=b.dataset.o===q[1];b.classList.add(ok?'right':'wrong');el.querySelector(`[data-o="${q[1]}"]`).classList.add('right');
+  const full=q[0].replace('___',q[1]);rec('negasi',ok,q[0],b.dataset.o,q[1]);speak(full.charAt(0).toUpperCase()+full.slice(1));
+  const fb=$('#n-fb');fb.className='fb '+(ok?'ok':'no');fb.innerHTML=(ok?'Betul! ':'Belum tepat. ')+esc(q[2])+'<br><button class="pri" id="n-next" style="margin-top:8px">Berikutnya →</button>';$('#n-next').onclick=()=>{i++;next()};$('#n-next').focus()})}
+start()}
+
+
+
+}
+
+function showHasil(){const tt=totals();const pct=tt.n?Math.round(tt.ok/tt.n*100):0;
+ const misses=Object.keys(MODES).flatMap(k=>R[k].miss.map(m=>({k,...m})));
+ $('#hasil').innerHTML=`<p class="t-small">${esc(SES.name)} · Kelas ${esc(SES.code)}</p>
+ <div class="tiles" style="margin:12px 0"><div class="tile"><div class="t-label">Benar</div><div class="v">${tt.ok}</div></div><div class="tile"><div class="t-label">Soal dijawab</div><div class="v">${tt.n}</div></div><div class="tile"><div class="t-label">Persentase</div><div class="v">${tt.n?pct+'%':'–'}</div></div></div>
+ <div class="scroll"><table><thead><tr><th>Permainan</th><th class="n">Benar</th><th class="n">Soal</th></tr></thead><tbody>${Object.keys(MODES).map(k=>`<tr><td><a href="#${k}">${MODES[k]}</a></td><td class="n">${R[k].ok}</td><td class="n">${R[k].n}</td></tr>`).join('')}</tbody></table></div>
+ <h3 style="margin:20px 0 4px">Yang perlu diulas</h3>
+ ${misses.length?'<ul class="miss">'+misses.map(m=>`<li><span class="badge b-neu">${esc(MODES[m.k])}</span><br>${esc(m.q)}<br>Jawaban Anda: <span class="badge b-no">${esc(m.you)}</span> Benar: <span class="badge b-ok">${esc(m.right)}</span></li>`).join('')+'</ul>':'<p class="t-small">Belum ada kesalahan.</p>'}
+ <p class="t-small" style="margin-top:16px">Nilai ini otomatis terkirim ke dosen. Tidak perlu disalin ke Zoom.</p>
+ <button class="btn" id="out">Keluar dari kelas</button>`;
+ $('#out').onclick=()=>{if($('#out').dataset.c){ls.del('mdw-s');location.hash='';location.reload()}else{$('#out').dataset.c='1';$('#out').textContent='Yakin keluar? Klik lagi'}}}
+
+let started=false;
+function enter(s){SES=s;closed=false;R=ls.get('mdw-r-'+s.player)||R;for(const k in MODES)if(!R[k])R[k]={ok:0,n:0,miss:[]};
+ $('#join').classList.add('hidden');$('#game').classList.remove('hidden');$('#tabs').classList.remove('hidden');$('#me').classList.remove('hidden');
+ if(s.title)$('#ttl').textContent=s.title;header();if(!started){started=true;startGames()}route();setSync('');if(totals().n)queueSync()}
+
+$('#jf').onsubmit=async e=>{e.preventDefault();const code=$('#j-code').value.replace(/\D/g,''),name=$('#j-name').value.trim();const er=$('#j-err');er.classList.add('hidden');
+ if(code.length!==6){er.textContent='Kode kelas berisi 6 angka. Periksa lagi kode dari dosen.';er.classList.remove('hidden');return}
+ if(!name){er.textContent='Nama belum diisi. Tulis nama Anda.';er.classList.remove('hidden');return}
+ $('#j-btn').disabled=true;$('#j-btn').textContent='Menghubungkan…';
+ try{const r=await MDW_DB.rpc('mdw_join',{p_code:code,p_name:name});const row=Array.isArray(r)?r[0]:r;
+  const s={code,name,player:row.player_id,token:row.token,title:row.title};ls.set('mdw-s',s);blank();enter(s)}
+ catch(err){er.textContent=err.message||'Gagal terhubung. Coba lagi.';er.classList.remove('hidden')}
+ finally{$('#j-btn').disabled=false;$('#j-btn').textContent='Masuk dan mulai bermain'}};
+
+const q=new URLSearchParams(location.search).get('kode');if(q)$('#j-code').value=q.replace(/\D/g,'').slice(0,6);
+const saved=ls.get('mdw-s');
+if(saved&&(!q||q===saved.code))enter(saved);else{$('#join').classList.remove('hidden');(q?$('#j-name'):$('#j-code')).focus()}
+}
+</script>
+</body>
+</html>
