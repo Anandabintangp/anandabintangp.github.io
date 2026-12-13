@@ -54,20 +54,19 @@ input.ans{font:inherit;font-size:24px;font-weight:700;text-align:center;min-heig
 <body>
 <header class="top"><div class="w">
 <div class="brandmark"><div class="logo">BI</div><div><h1>Main di Warung</h1><div class="t-small" id="ttl">BIPA · Permainan angka dan memesan</div></div></div>
-<div class="me hidden" id="me"><span class="badge b-brand" id="me-name"></span><span class="badge b-neu num" id="me-code"></span><span class="badge b-ok num" id="me-score"></span><span class="sync t-small" id="sync"></span></div>
+<div class="me hidden" id="me"><span class="badge b-brand" id="me-name"></span><span class="badge b-ok num" id="me-score"></span><span class="sync t-small" id="sync"></span></div>
 </div>
 <nav class="tabs hidden" id="tabs"></nav>
 </header>
 <main>
 <section id="join" class="narrow hidden"><div class="card stack pop">
-<div><h2>Masuk ke kelas</h2><p class="lead">Tulis kode kelas dari dosen dan nama Anda. <i>Enter the class code and your name.</i></p></div>
+<div><h2>Selamat datang!</h2><p class="lead">Tulis nama Anda, lalu mulai bermain. <i>Type your name and start playing.</i></p></div>
 <form id="jf" class="stack">
-<label class="f">Kode kelas<input class="in big" id="j-code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="123456" required></label>
 <label class="f">Nama Anda<input class="in" id="j-name" maxlength="40" autocomplete="name" placeholder="Nama depan dan belakang" required></label>
 <div id="j-err" class="err hidden" role="alert"></div>
-<button class="btn pri" id="j-btn" type="submit">Masuk dan mulai bermain</button>
+<button class="btn pri" id="j-btn" type="submit">Mulai bermain</button>
 </form>
-<p class="t-small">Hanya dosen yang melihat nilai semua mahasiswa. Anda hanya melihat nilai Anda sendiri.</p>
+<p class="t-small">Nilai Anda otomatis terkirim ke dosen. Anda hanya melihat nilai Anda sendiri.</p>
 </div></section>
 <div id="game" class="hidden">
 <section id="s-dengar"><h2>1 · Dengar Angka</h2><p class="lead">Dengarkan, lalu tulis angkanya. <i>Listen and type the number.</i></p><div id="g-dengar"></div></section>
@@ -121,11 +120,11 @@ function setSync(txt,cls){const s=$('#sync');s.textContent=txt;s.style.color=cls
 function queueSync(){if(!SES||closed)return;clearTimeout(syncT);setSync('Menyimpan…');syncT=setTimeout(doSync,600)}
 async function doSync(){const tt=totals();const slim={};for(const k in MODES)slim[k]={ok:R[k].ok,n:R[k].n,miss:R[k].miss.slice(-25)};
  try{const ok=await MDW_DB.rpc('mdw_submit',{p_player:SES.player,p_token:SES.token,p_results:slim,p_score:tt.ok,p_answered:tt.n});
-  if(ok===false){closed=true;setSync('Kelas ditutup dosen. Nilai baru tidak tersimpan.','no')}else setSync('Tersimpan','ok')}
+  if(ok===false){closed=true;setSync('Nilai tidak tersimpan. Keluar lalu masuk lagi.','no')}else setSync('Tersimpan','ok')}
  catch(e){setSync('Belum tersimpan, mencoba lagi…','no');clearTimeout(syncT);syncT=setTimeout(doSync,5000)}}
 function save(){if(SES)ls.set('mdw-r-'+SES.player,R);header();tabs()}
 function rec(m,ok,q,you,right){R[m].n++;if(ok)R[m].ok++;else R[m].miss.push({q,you,right});save();queueSync()}
-function header(){if(!SES)return;const tt=totals();$('#me-name').textContent=SES.name;$('#me-code').textContent='Kelas '+SES.code;$('#me-score').textContent='Skor '+tt.ok+' / '+tt.n}
+function header(){if(!SES)return;const tt=totals();$('#me-name').textContent=SES.name;$('#me-score').textContent='Skor '+tt.ok+' / '+tt.n}
 
 function tabs(){$('#tabs').innerHTML=TABS.map((k,i)=>`<a href="#${k}" aria-current="${cur===k}">${k==='hasil'?'Nilai saya':(i+1)+' · '+MODES[k]}${R[k]&&R[k].n?` <small class="num">${R[k].ok}/${R[k].n}</small>`:''}</a>`).join('')}
 function route(){if(!SES)return;const h=location.hash.slice(1);cur=TABS.includes(h)?h:'dengar';TABS.forEach(k=>document.getElementById('s-'+k).classList.toggle('hidden',k!==cur));tabs();if(cur==='hasil')showHasil();scrollTo(0,0)}
@@ -300,13 +299,13 @@ start()}
 
 function showHasil(){const tt=totals();const pct=tt.n?Math.round(tt.ok/tt.n*100):0;
  const misses=Object.keys(MODES).flatMap(k=>R[k].miss.map(m=>({k,...m})));
- $('#hasil').innerHTML=`<p class="t-small">${esc(SES.name)} · Kelas ${esc(SES.code)}</p>
+ $('#hasil').innerHTML=`<p class="t-small">${esc(SES.name)}</p>
  <div class="tiles" style="margin:12px 0"><div class="tile"><div class="t-label">Benar</div><div class="v">${tt.ok}</div></div><div class="tile"><div class="t-label">Soal dijawab</div><div class="v">${tt.n}</div></div><div class="tile"><div class="t-label">Persentase</div><div class="v">${tt.n?pct+'%':'–'}</div></div></div>
  <div class="scroll"><table><thead><tr><th>Permainan</th><th class="n">Benar</th><th class="n">Soal</th></tr></thead><tbody>${Object.keys(MODES).map(k=>`<tr><td><a href="#${k}">${MODES[k]}</a></td><td class="n">${R[k].ok}</td><td class="n">${R[k].n}</td></tr>`).join('')}</tbody></table></div>
  <h3 style="margin:20px 0 4px">Yang perlu diulas</h3>
  ${misses.length?'<ul class="miss">'+misses.map(m=>`<li><span class="badge b-neu">${esc(MODES[m.k])}</span><br>${esc(m.q)}<br>Jawaban Anda: <span class="badge b-no">${esc(m.you)}</span> Benar: <span class="badge b-ok">${esc(m.right)}</span></li>`).join('')+'</ul>':'<p class="t-small">Belum ada kesalahan.</p>'}
  <p class="t-small" style="margin-top:16px">Nilai ini otomatis terkirim ke dosen. Tidak perlu disalin ke Zoom.</p>
- <button class="btn" id="out">Keluar dari kelas</button>`;
+ <button class="btn" id="out">Keluar</button>`;
  $('#out').onclick=()=>{if($('#out').dataset.c){ls.del('mdw-s');location.hash='';location.reload()}else{$('#out').dataset.c='1';$('#out').textContent='Yakin keluar? Klik lagi'}}}
 
 let started=false;
@@ -314,18 +313,16 @@ function enter(s){SES=s;closed=false;R=ls.get('mdw-r-'+s.player)||R;for(const k 
  $('#join').classList.add('hidden');$('#game').classList.remove('hidden');$('#tabs').classList.remove('hidden');$('#me').classList.remove('hidden');
  if(s.title)$('#ttl').textContent=s.title;header();if(!started){started=true;startGames()}route();setSync('');if(totals().n)queueSync()}
 
-$('#jf').onsubmit=async e=>{e.preventDefault();const code=$('#j-code').value.replace(/\D/g,''),name=$('#j-name').value.trim();const er=$('#j-err');er.classList.add('hidden');
- if(code.length!==6){er.textContent='Kode kelas berisi 6 angka. Periksa lagi kode dari dosen.';er.classList.remove('hidden');return}
+$('#jf').onsubmit=async e=>{e.preventDefault();const code='warung',name=$('#j-name').value.trim();const er=$('#j-err');er.classList.add('hidden');
  if(!name){er.textContent='Nama belum diisi. Tulis nama Anda.';er.classList.remove('hidden');return}
  $('#j-btn').disabled=true;$('#j-btn').textContent='Menghubungkan…';
- try{const r=await MDW_DB.rpc('mdw_join',{p_code:code,p_name:name});const row=Array.isArray(r)?r[0]:r;
-  const s={code,name,player:row.player_id,token:row.token,title:row.title};ls.set('mdw-s',s);blank();enter(s)}
+ try{const r=await MDW_DB.rpc('mdw_join_open',{p_name:name});const row=Array.isArray(r)?r[0]:r;
+  const s={code,name,player:row.player_id,token:row.token};ls.set('mdw-s',s);blank();enter(s)}
  catch(err){er.textContent=err.message||'Gagal terhubung. Coba lagi.';er.classList.remove('hidden')}
- finally{$('#j-btn').disabled=false;$('#j-btn').textContent='Masuk dan mulai bermain'}};
+ finally{$('#j-btn').disabled=false;$('#j-btn').textContent='Mulai bermain'}};
 
-const q=new URLSearchParams(location.search).get('kode');if(q)$('#j-code').value=q.replace(/\D/g,'').slice(0,6);
 const saved=ls.get('mdw-s');
-if(saved&&(!q||q===saved.code))enter(saved);else{$('#join').classList.remove('hidden');(q?$('#j-name'):$('#j-code')).focus()}
+if(saved&&saved.code==='warung')enter(saved);else{$('#join').classList.remove('hidden');$('#j-name').focus()}
 }
 </script>
 </body>

@@ -112,3 +112,24 @@ revoke all on function public.mdw_create_room(text, text), public.mdw_join(text,
 grant execute on function public.mdw_create_room(text, text), public.mdw_join(text, text),
   public.mdw_submit(uuid, uuid, jsonb, int, int), public.mdw_room(text, text),
   public.mdw_set_open(text, text, boolean), public.mdw_remove_player(text, text, uuid) to anon, authenticated;
+
+-- Versi tanpa PIN dan kode kelas: semua mahasiswa masuk ke ruang tetap 'warung'.
+insert into public.mdw_rooms(code, pin_hash, title) values ('warung', 'tanpa-pin', 'Main di Warung') on conflict (code) do nothing;
+create or replace function public.mdw_join_open(p_name text)
+returns table(player_id uuid, token uuid) language plpgsql security definer set search_path = public as $$
+#variable_conflict use_column
+declare v_name text := left(trim(coalesce(p_name, '')), 40);
+begin
+  if length(v_name) < 1 then raise exception 'Nama belum diisi.'; end if;
+  return query insert into mdw_players(room, name) values ('warung', v_name)
+    returning mdw_players.id, mdw_players.token;
+end $$;
+create or replace function public.mdw_board(p_since timestamptz default null)
+returns jsonb language sql security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'score', p.score,
+    'answered', p.answered, 'results', p.results, 'joined_at', p.joined_at, 'updated_at', p.updated_at)
+    order by p.score desc, p.updated_at), '[]'::jsonb)
+  from mdw_players p where p.room = 'warung' and (p_since is null or p.joined_at >= p_since);
+$$;
+revoke all on function public.mdw_join_open(text), public.mdw_board(timestamptz) from public;
+grant execute on function public.mdw_join_open(text), public.mdw_board(timestamptz) to anon, authenticated;

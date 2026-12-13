@@ -10,7 +10,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 <style>
-.code{font-size:40px;line-height:44px;font-weight:700;letter-spacing:.12em;font-variant-numeric:tabular-nums;color:var(--brand)}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 @media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .rank{width:36px;height:36px;border-radius:10px;background:var(--sunken);display:grid;place-items:center;font-weight:700;font-variant-numeric:tabular-nums}
@@ -27,31 +26,16 @@ tr.d td{background:var(--canvas)}
 <body>
 <header class="top"><div class="w">
 <div class="brandmark"><div class="logo">BI</div><div><h1>Pantau Kelas</h1><div class="t-small">Main di Warung · khusus dosen</div></div></div>
-<div class="row" id="topact"></div>
+
 </div></header>
 <main>
-<section id="login" class="grid2 hidden">
-<div class="card stack"><div><h2>Buat kelas baru</h2><p class="lead">Dapatkan kode 6 angka untuk dibagikan ke mahasiswa.</p></div>
-<form id="cf" class="stack">
-<label class="f">Judul kelas<input class="in" id="c-title" maxlength="80" value="Review Unit 3 · Cara Memesan Makanan"></label>
-<label class="f">PIN dosen<input class="in" id="c-pin" type="password" minlength="4" maxlength="40" autocomplete="new-password" required><span class="t-small">Minimal 4 karakter. PIN dipakai untuk membuka hasil kelas ini.</span></label>
-<div class="err hidden" id="c-err" role="alert"></div>
-<button class="btn pri" id="c-btn" type="submit">Buat kelas</button></form></div>
-<div class="card stack"><div><h2>Buka kelas yang ada</h2><p class="lead">Pakai kode kelas dan PIN yang dibuat sebelumnya.</p></div>
-<form id="of" class="stack">
-<label class="f">Kode kelas<input class="in big" id="o-code" inputmode="numeric" maxlength="6" required></label>
-<label class="f">PIN dosen<input class="in" id="o-pin" type="password" maxlength="40" autocomplete="current-password" required></label>
-<div class="err hidden" id="o-err" role="alert"></div>
-<button class="btn" id="o-btn" type="submit">Buka hasil kelas</button></form></div>
-</section>
-
-<section id="dash" class="stack hidden">
+<section id="dash" class="stack">
 <div class="card"><div class="hd">
-<div><div class="t-label">Kode kelas</div><div class="code" id="d-code"></div><div class="t-small" id="d-title"></div></div>
+<div><h2>Main di Warung</h2><div class="t-small">Nilai mahasiswa masuk otomatis, diperbarui setiap 4 detik.</div></div>
 <div class="stack" style="gap:8px;min-width:min(420px,100%)">
 <div class="t-label">Tautan untuk mahasiswa</div>
 <div class="row"><input class="in" id="d-link" readonly style="flex:1"><button class="btn" id="d-copy">Salin tautan</button></div>
-<div class="row"><span class="badge" id="d-open"></span><span class="t-small" id="d-upd"></span></div>
+<div class="row"><label class="t-small" for="since">Tampilkan</label><select class="in" id="since" style="width:auto;min-height:36px"><option value="today">Hari ini</option><option value="2h">2 jam terakhir</option><option value="7d">7 hari terakhir</option><option value="all">Semua</option></select><span class="t-small" id="d-upd"></span></div>
 </div></div></div>
 
 <div class="tiles">
@@ -79,35 +63,20 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const MODES={dengar:'Dengar Angka',harga:'Baca Harga',bayar:'Bayar Pas',penjual:'Jadi Penjual',susun:'Susun Kalimat',negasi:'Negasi'};
 const SHORT={dengar:'Dengar',harga:'Harga',bayar:'Bayar',penjual:'Penjual',susun:'Susun',negasi:'Negasi'};
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-let S=null,data=null,open=new Set(),timer=null;
-
-function showErr(id,m){const e=$(id);e.textContent=m;e.classList.remove('hidden')}
-$('#cf').onsubmit=async e=>{e.preventDefault();$('#c-err').classList.add('hidden');const pin=$('#c-pin').value;
- if(pin.length<4)return showErr('#c-err','PIN minimal 4 karakter. Tambah karakternya.');
- $('#c-btn').disabled=true;try{const code=await MDW_DB.rpc('mdw_create_room',{p_pin:pin,p_title:$('#c-title').value});start({code,pin})}
- catch(err){showErr('#c-err',err.message)}finally{$('#c-btn').disabled=false}};
-$('#of').onsubmit=async e=>{e.preventDefault();$('#o-err').classList.add('hidden');$('#o-btn').disabled=true;
- const s={code:$('#o-code').value.replace(/\D/g,''),pin:$('#o-pin').value};
- try{await MDW_DB.rpc('mdw_room',{p_code:s.code,p_pin:s.pin});start(s)}catch(err){showErr('#o-err',err.message)}finally{$('#o-btn').disabled=false}};
-
-function start(s){S=s;ls.set('mdw-dosen',s);$('#login').classList.add('hidden');$('#dash').classList.remove('hidden');
- const link=new URL('index.html',location.href);link.searchParams.set('kode',s.code);$('#d-link').value=link.href;$('#d-code').textContent=s.code;
- $('#topact').innerHTML='<button class="btn" id="tog"></button><button class="btn" id="exit">Keluar</button>';
- $('#exit').onclick=()=>{clearInterval(timer);ls.del('mdw-dosen');location.reload()};
- $('#tog').onclick=async()=>{try{await MDW_DB.rpc('mdw_set_open',{p_code:S.code,p_pin:S.pin,p_open:!data.is_open});load()}catch(e){alertBar(e.message)}};
- load();clearInterval(timer);timer=setInterval(load,4000)}
+let data=null,open=new Set();
+const link=new URL('./',location.href);$('#d-link').value=link.href;
 $('#d-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#d-link').value);$('#d-copy').textContent='Tersalin'}catch(e){$('#d-link').select()}setTimeout(()=>$('#d-copy').textContent='Salin tautan',1500)};
+const sv=ls.get('mdw-since');if(sv)$('#since').value=sv;
+$('#since').onchange=()=>{ls.set('mdw-since',$('#since').value);load()};
+function since(){const v=$('#since').value,d=new Date();if(v==='all')return null;if(v==='2h')return new Date(Date.now()-7200000).toISOString();if(v==='7d')return new Date(Date.now()-7*864e5).toISOString();d.setHours(0,0,0,0);return d.toISOString()}
 function alertBar(m){$('#d-upd').textContent=m;$('#d-upd').style.color='var(--danger)'}
-
-async function load(){try{data=await MDW_DB.rpc('mdw_room',{p_code:S.code,p_pin:S.pin});render();
- $('#d-upd').style.color='';$('#d-upd').textContent='Diperbarui '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).replace(/:/g,'.')}
+async function load(){try{const P=await MDW_DB.rpc('mdw_board',{p_since:since()});data={players:P||[]};render();
+ $('#d-upd').style.color='';$('#d-upd').textContent='· diperbarui '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).replace(/:/g,'.')}
  catch(e){alertBar('Gagal memuat: '+e.message+' Mencoba lagi…')}}
 
 function ago(ts){const s=Math.max(0,(Date.now()-new Date(ts))/1000);if(s<60)return 'baru saja';if(s<3600)return Math.floor(s/60)+' menit lalu';return Math.floor(s/3600)+' jam lalu'}
 function render(){const P=data.players||[];
- $('#d-title').textContent=data.title;$('#d-open').className='badge '+(data.is_open?'b-ok':'b-neu');$('#d-open').textContent=data.is_open?'Dibuka':'Ditutup';
- $('#tog').textContent=data.is_open?'Tutup kelas':'Buka kelas lagi';
- const act=P.filter(p=>p.answered&&Date.now()-new Date(p.updated_at)<120000).length;
+  const act=P.filter(p=>p.answered&&Date.now()-new Date(p.updated_at)<120000).length;
  const tok=P.reduce((a,p)=>a+p.score,0),tn=P.reduce((a,p)=>a+p.answered,0);
  $('#t-n').textContent=P.length;$('#t-act').textContent=act;$('#t-ans').textContent=tn;$('#t-avg').textContent=tn?Math.round(tok/tn*100)+'%':'–';
  $('#lb-h').innerHTML=`<tr><th>#</th><th>Nama</th>${Object.keys(MODES).map(k=>`<th class="n">${SHORT[k]}</th>`).join('')}<th class="n">Benar</th><th>Ketepatan</th><th>Terakhir</th></tr>`;
@@ -115,18 +84,16 @@ function render(){const P=data.players||[];
  $('#lb').innerHTML=P.length?P.map((p,i)=>{const r=p.results||{};const pct=p.answered?Math.round(p.score/p.answered*100):0;
   let row=`<tr class="p ${i===0&&p.score>0?'top1':''}" data-id="${esc(p.id)}" tabindex="0" aria-expanded="${open.has(p.id)}"><td><div class="rank">${i+1}</div></td><td><b>${esc(p.name)}</b></td>${Object.keys(MODES).map(k=>{const m=r[k]||{ok:0,n:0};return `<td class="n">${m.n?`${m.ok}/${m.n}`:'<span class="t-small">–</span>'}</td>`}).join('')}<td class="n"><b>${p.score}</b></td><td><div class="row" style="flex-wrap:nowrap"><div class="bar" style="flex:1"><i style="width:${pct}%"></i></div><span class="mini t-small">${p.answered?pct+'%':'–'}</span></div></td><td class="t-small" style="white-space:nowrap">${p.answered?ago(p.updated_at):'belum menjawab'}</td></tr>`;
   if(open.has(p.id)){const ms=Object.keys(MODES).flatMap(k=>((r[k]||{}).miss||[]).map(m=>({k,...m})));
-   row+=`<tr class="d"><td></td><td colspan="${cols-1}">${ms.length?'<ul class="miss">'+ms.map(m=>`<li><span class="badge b-neu">${esc(MODES[m.k])}</span> ${esc(m.q)}<br>Jawaban: <span class="badge b-no">${esc(m.you)}</span> Benar: <span class="badge b-ok">${esc(m.right)}</span></li>`).join('')+'</ul>':'<p class="t-small">Belum ada kesalahan.</p>'}<button class="btn sm" data-rm="${esc(p.id)}" style="margin-top:8px">Hapus ${esc(p.name)} dari kelas</button></td></tr>`}
-  return row}).join(''):`<tr><td colspan="${cols}" class="center" style="padding:40px"><b>Belum ada mahasiswa.</b><br><span class="t-small">Bagikan kode ${esc(data.code)} atau tautan di atas.</span></td></tr>`;
+   row+=`<tr class="d"><td></td><td colspan="${cols-1}">${ms.length?'<ul class="miss">'+ms.map(m=>`<li><span class="badge b-neu">${esc(MODES[m.k])}</span> ${esc(m.q)}<br>Jawaban: <span class="badge b-no">${esc(m.you)}</span> Benar: <span class="badge b-ok">${esc(m.right)}</span></li>`).join('')+'</ul>':'<p class="t-small">Belum ada kesalahan.</p>'}</td></tr>`}
+  return row}).join(''):`<tr><td colspan="${cols}" class="center" style="padding:40px"><b>Belum ada mahasiswa.</b><br><span class="t-small">Bagikan tautan di atas ke mahasiswa.</span></td></tr>`;
  $('#lb').querySelectorAll('tr.p').forEach(tr=>{const f=()=>{const id=tr.dataset.id;open.has(id)?open.delete(id):open.add(id);render()};tr.onclick=f;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
- $('#lb').querySelectorAll('[data-rm]').forEach(b=>b.onclick=async e=>{e.stopPropagation();if(!b.dataset.c){b.dataset.c='1';b.textContent='Yakin? Klik lagi untuk menghapus';return}
-  try{await MDW_DB.rpc('mdw_remove_player',{p_code:S.code,p_pin:S.pin,p_player:b.dataset.rm});open.delete(b.dataset.rm);load()}catch(err){alertBar(err.message)}});
  const cnt={};P.forEach(p=>Object.keys(MODES).forEach(k=>(((p.results||{})[k]||{}).miss||[]).forEach(m=>{const key=k+'|'+m.right;(cnt[key]=cnt[key]||{k,right:m.right,q:m.q,n:0,who:new Set()}).n++;cnt[key].who.add(p.name)})));
  const top=Object.values(cnt).sort((a,b)=>b.who.size-a.who.size||b.n-a.n).slice(0,10);
  $('#topmiss').innerHTML=top.length?'<table><thead><tr><th>Permainan</th><th>Jawaban benar</th><th class="n">Mahasiswa</th></tr></thead><tbody>'+top.map(x=>`<tr><td><span class="badge b-neu">${esc(SHORT[x.k])}</span></td><td>${esc(x.right)}<div class="t-small">${esc(x.k==='penjual'||x.k==='susun'?x.q:'')}</div></td><td class="n">${x.who.size}</td></tr>`).join('')+'</tbody></table>':'<p class="t-small">Belum ada kesalahan.</p>';
  $('#permode').innerHTML='<table><tbody>'+Object.keys(MODES).map(k=>{let ok=0,n=0;P.forEach(p=>{const m=(p.results||{})[k];if(m){ok+=m.ok;n+=m.n}});const pc=n?Math.round(ok/n*100):0;
   return `<tr><td>${MODES[k]}</td><td style="width:45%"><div class="bar"><i style="width:${pc}%"></i></div></td><td class="n">${n?pc+'%':'–'}</td><td class="n t-small">${ok}/${n}</td></tr>`}).join('')+'</tbody></table>'}
 
-const saved=ls.get('mdw-dosen');if(saved)start(saved);else $('#login').classList.remove('hidden');
+load();setInterval(load,4000);
 }
 </script>
 </body>
