@@ -48,6 +48,7 @@ end $$;
 -- Mahasiswa masuk dengan kode dan nama; kembali id dan token rahasia.
 create or replace function public.mdw_join(p_code text, p_name text)
 returns table(player_id uuid, token uuid, title text) language plpgsql security definer set search_path = public as $$
+#variable_conflict use_column
 declare v_room mdw_rooms; v_name text := left(trim(coalesce(p_name, '')), 40);
 begin
   select * into v_room from mdw_rooms where code = trim(p_code);
