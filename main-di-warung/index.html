@@ -124,9 +124,9 @@ async function doSync(){const tt=totals();const slim={};for(const k in MODES)sli
  catch(e){setSync('Belum tersimpan, mencoba lagi…','no');clearTimeout(syncT);syncT=setTimeout(doSync,5000)}}
 function save(){if(SES)ls.set('mdw-r-'+SES.player,R);header();tabs()}
 function rec(m,ok,q,you,right){R[m].n++;if(ok)R[m].ok++;else R[m].miss.push({q,you,right});save();queueSync()}
-function header(){if(!SES)return;const tt=totals();$('#me-name').textContent=SES.name;$('#me-score').textContent='Skor '+tt.ok+' / '+tt.n}
+function header(){if(!SES)return;const tt=totals();$('#me-name').textContent=SES.name;$('#me-score').textContent=tt.n+' soal dijawab'}
 
-function tabs(){$('#tabs').innerHTML=TABS.map((k,i)=>`<a href="#${k}" aria-current="${cur===k}">${k==='hasil'?'Nilai saya':(i+1)+' · '+MODES[k]}${R[k]&&R[k].n?` <small class="num">${R[k].ok}/${R[k].n}</small>`:''}</a>`).join('')}
+function tabs(){$('#tabs').innerHTML=TABS.map((k,i)=>`<a href="#${k}" aria-current="${cur===k}">${k==='hasil'?'Nilai saya':(i+1)+' · '+MODES[k]}${R[k]&&R[k].n&&k!=='dengar'?` <small class="num">${R[k].ok}/${R[k].n}</small>`:(R[k]&&R[k].n?` <small class="num">${R[k].n}</small>`:'')}</a>`).join('')}
 function route(){if(!SES)return;const h=location.hash.slice(1);cur=TABS.includes(h)?h:'dengar';TABS.forEach(k=>document.getElementById('s-'+k).classList.toggle('hidden',k!==cur));tabs();if(cur==='hasil')showHasil();scrollTo(0,0)}
 addEventListener('hashchange',route);
 
@@ -134,26 +134,31 @@ function done(el,m,again){el.innerHTML=`<div class="board pop center"><h3>Selesa
 
 function startGames(){
 /* 1 Dengar Angka */
-{const el=$('#g-dengar');const LV=[['0–30',()=>rnd(0,30)],['100–999',()=>rnd(100,999)],['Ribuan',()=>rnd(1,200)*500],['Harga (Rp)',()=>rnd(2,300)*500]];
-let lv=0,i=0,n=0,hint=false,answered=false;const N=10;
-function start(){i=0;next()}
-function next(){if(i>=N){done(el,'dengar',start);return}n=LV[lv][1]();hint=false;answered=false;draw();setTimeout(()=>play(),300)}
-function play(){speak(lv===3?W(n)+' rupiah':W(n))}
-function draw(){el.innerHTML=`<div class="levels">${LV.map((l,k)=>`<button class="${k===lv?'pri':''}" data-l="${k}">${l[0]}</button>`).join('')}</div>
-<div class="board pop"><div class="prog"><span>Soal ${i+1} / ${N}</span><span>Skor ${R.dengar.ok}</span></div>
-<div class="row center"><button class="pri" id="d-play" style="font-size:22px;padding:12px 28px">Putar suara</button><button id="d-hint">Lihat tulisan</button></div>
+{const el=$('#g-dengar');const GEN=[[()=>rnd(0,30),0],[()=>rnd(100,999),0],[()=>rnd(1,200)*500,0],[()=>rnd(2,300)*500,1]];
+let i=0,n=0,rup=0,hint=false,log=[];const N=10;
+function start(){i=0;log=[];next()}
+function next(){if(i>=N){finish();return}const g=pick(GEN);n=g[0]();rup=g[1];hint=false;draw();setTimeout(()=>play(),300)}
+function say(){return W(n)+(rup?' rupiah':'')}
+function play(){speak(say())}
+function draw(){el.innerHTML=`<div class="board pop"><div class="prog"><span>Soal ${i+1} / ${N}</span><span>${rup?'Harga (rupiah)':'Angka'}</span></div>
+<div class="row center"><button class="pri" id="d-play" style="font-size:22px;padding:12px 28px">Putar suara</button>${hasVoice?'':'<button id="d-hint">Lihat tulisan</button>'}</div>
 <div class="word" id="d-word" style="min-height:52px;margin-top:12px"></div>
-<div class="row center" style="margin-top:8px"><input class="ans" id="d-in" inputmode="numeric" autocomplete="off" placeholder="${lv>=2?'15000':'25'}"><button class="pri" id="d-ok">Cek</button></div>
-<div class="fb" id="d-fb"></div>
-${hasVoice?'':'<p class="hint">Suara bahasa Indonesia tidak ditemukan di perangkat ini. Pakai “Lihat tulisan”, atau minta guru membacakan.</p>'}</div>`;
-el.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lv=+b.dataset.l;start()});
+<div class="row center" style="margin-top:8px"><input class="ans" id="d-in" inputmode="numeric" autocomplete="off" aria-label="Tulis angkanya"><button class="pri" id="d-ok" disabled>Berikutnya →</button></div>
+<p class="hint center" style="margin-top:12px">Jawaban tidak bisa diubah setelah pindah ke soal berikutnya.</p>
+${hasVoice?'':'<p class="hint center">Suara bahasa Indonesia tidak ditemukan di perangkat ini. Pakai “Lihat tulisan”, atau minta dosen membacakan.</p>'}</div>`;
 $('#d-play').onclick=play;
-$('#d-hint').onclick=()=>{hint=true;$('#d-word').textContent=W(n)+(lv===3?' rupiah':'')};
-const go=()=>{if(answered){i++;next();return}const v=dig($('#d-in').value);if(isNaN(v))return;answered=true;const ok=v===n;
- rec('dengar',ok&&!hint,'Dengar: '+W(n),isNaN(v)?'—':v.toLocaleString('id-ID'),n.toLocaleString('id-ID'));
- $('#d-fb').className='fb '+(ok?'ok':'no');$('#d-fb').textContent=(ok?(hint?'Benar, tetapi pakai bantuan tulisan (0 poin). ':'Betul! '):'Belum tepat. ')+n.toLocaleString('id-ID')+' = '+W(n);
- $('#d-word').textContent=W(n);$('#d-ok').textContent='Berikutnya →'};
-$('#d-ok').onclick=go;$('#d-in').onkeydown=e=>{if(e.key==='Enter')go()};$('#d-in').focus({preventScroll:true})}
+if($('#d-hint'))$('#d-hint').onclick=()=>{hint=true;$('#d-word').textContent=say()};
+const inp=$('#d-in'),btn=$('#d-ok');
+inp.oninput=()=>{btn.disabled=isNaN(dig(inp.value))};
+const go=()=>{const v=dig(inp.value);if(isNaN(v))return;const ok=v===n;
+ rec('dengar',ok&&!hint,'Dengar: '+say(),v.toLocaleString('id-ID'),n.toLocaleString('id-ID'));
+ log.push({n,v,ok:ok&&!hint});i++;next()};
+btn.onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()};inp.focus({preventScroll:true})}
+function finish(){const ok=log.filter(x=>x.ok).length;
+ el.innerHTML=`<div class="board pop"><h3 class="center">Selesai!</h3><p class="center" style="font-size:18px">Benar <b class="num">${ok}</b> dari <b class="num">${log.length}</b></p>
+ <div class="scroll"><table><thead><tr><th>#</th><th>Yang dibacakan</th><th class="n">Jawaban Anda</th><th></th></tr></thead><tbody>${log.map((x,k)=>`<tr><td class="num">${k+1}</td><td>${esc(W(x.n))} <span class="t-small num">(${x.n.toLocaleString('id-ID')})</span></td><td class="n">${x.v.toLocaleString('id-ID')}</td><td><span class="badge ${x.ok?'b-ok':'b-no'}">${x.ok?'Benar':'Salah'}</span></td></tr>`).join('')}</tbody></table></div>
+ <div class="row center" style="margin-top:16px"><button data-a>Main lagi</button><a href="#harga"><button class="pri">Permainan berikutnya →</button></a></div></div>`;
+ el.querySelector('[data-a]').onclick=start}
 start()}
 
 /* 2 Baca Harga */
