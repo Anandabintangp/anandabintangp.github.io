@@ -169,6 +169,7 @@
   const lev1 = (a, b) => { if (a === b) return true; if (Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 4) return false; let i = 0; while (a[i] === b[i] && i < a.length) i++; return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i); };
   const nm = s => clean(s).toUpperCase().split(',')[0].replace(/\./g, '. ').split(/\s+/).filter(x => !/^(PROF|DR|DRS|H|R|S|M|SS|MHUM|HUM)\.?$/.test(x)).map(x => x.replace(/\W/g, ''));
   const same = (a, b) => { let x = nm(a), y = nm(b); if (x.length > y.length) [x, y] = [y, x]; return x.length > 0 && (x.length > 1 || y.length < 2 || x[0].length > 3) && x.every(p => y.some(q => lev1(p, q))); };
+  const samaNo = (a, b) => { a = clean(a); b = clean(b); return a === b || /•/.test(a + b) && a.length === b.length && a.slice(-4) === b.slice(-4); }; // salinan umum menyensor nomor
   const short = s => { const x = clean(s); return x.length > 58 ? x.slice(0, 56).trim() + '…' : x; };
   const lbl = (t, r) => short(t.id === 49 ? (/^ISBN/.test(r.judul) ? r.judul.replace(/^ISBN [\d-]+\s*/, '') : r.judul.replace(/^.*?(berjudul|judul)\s*["':]*\s*/i, '')) : t.one ? 'Baris data' : t.id === 47 ? r.mhs + ' (' + r.nama + ')' : t.id === 46 ? r.nama + ': ' + r.bid : t.id === 50 ? r.nama + ': ' + r.rek : t.id === 55 ? r.tempat : r[t.key[0]]);
 
@@ -227,7 +228,7 @@
       for (const p of S.rows) {
         const r = rows.find(x => same(x.nama, p[1])); if (!r) { B.push(p[1] + ': tidak ada di sheet'); continue; }
         if (p[4] && clean(p[4]) !== clean(r.jab)) B.push(r.nama + ': jabatan ' + p[4] + ' di SAPTO, ' + r.jab + ' di sheet');
-        if (p[5] && clean(p[5]) !== clean(r.sert)) B.push(r.nama + ': sertifikat ' + p[5] + ' di SAPTO, ' + r.sert + ' di sheet');
+        if (p[5] && !samaNo(p[5], r.sert)) B.push(r.nama + ': sertifikat ' + p[5] + ' di SAPTO, ' + r.sert + ' di sheet');
         if (!p[5]) Z.push(r.nama + (r.sert ? ' (sheet: ' + r.sert + ')' : ''));
       }
       if (B.length) push('beda', 'Isian sheet tidak sama dengan SAPTO', { who: B.length + ' temuan', list: B });
