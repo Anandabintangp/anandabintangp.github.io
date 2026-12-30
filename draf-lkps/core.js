@@ -79,16 +79,18 @@
       const f = sheetOf(wb, t.tab), o = out.tables[t.id] = { rows: [], narasi: '', notes: {}, tab: f ? f.n.trim() : null };
       if (!f) continue;
       const s = f.s, N = Math.min(lastRow(s), 1500), r0 = firstRow(t, s), g = (k, r) => cell(s, k + r), put = x => o.rows.push(x);
+      if (!t.norows && !t.one && t.id !== 49) o.notes.head = [...'ABCDEFGHIJKLMNO'].map(L => { const h = []; for (let r = 2; r < r0; r++) { const v = slug(g(L, r).v); if (v && !/^\d*$/.test(v)) h.push(v); } return h.join('_'); }).join('|');
       if (t.one) {
         const row = {}; let raw = [];
         for (const k in t.map) { const x = g(t.map[k], r0); if (x.pct != null && x.pct <= 1) raw.push(fmt(x.pct * 100) + '%'), row[k] = ''; else row[k] = x.v; }
         if (raw.length) o.notes.raw = raw; put(row);
       } else if (t.id === 47) {
         let d = '', tema = '';
+        const K = { judul: 'E', tahun: 'F', bukti: 'G' }, H = {}; for (const x of 'DEFGHIJ') { const h = g(x, r0 - 2).v || g(x, r0 - 1).v; if (/judul tugas akhir/i.test(h)) H.judul = x; else if (/^tahun/i.test(h)) H.tahun = x; else if (/tautan|barbuk|bukti/i.test(h)) H.bukti = x; } Object.assign(K, H);
         for (let r = r0; r <= N; r++) {
           const a = g('A', r).v, b = g('B', r).v; if (/^(Jumlah|Keterangan)/.test(a)) break;
           if (a && b) { d = b; tema = g('C', r).v; }
-          else if (g('D', r).v) put({ nama: d, tema, mhs: g('D', r).v, judul: g('E', r).v, tahun: g('F', r).v, bukti: link(g('G', r)) });
+          else if (g('D', r).v) put({ nama: d, tema, mhs: g('D', r).v, judul: g(K.judul, r).v, tahun: g(K.tahun, r).v, bukti: link(g(K.bukti, r)) });
         }
       } else if (t.id === 49) {
         let sec = '', last = null;
@@ -170,6 +172,19 @@
   const short = s => { const x = clean(s); return x.length > 58 ? x.slice(0, 56).trim() + '…' : x; };
   const lbl = (t, r) => short(t.id === 49 ? (/^ISBN/.test(r.judul) ? r.judul.replace(/^ISBN [\d-]+\s*/, '') : r.judul.replace(/^.*?(berjudul|judul)\s*["':]*\s*/i, '')) : t.one ? 'Baris data' : t.id === 47 ? r.mhs + ' (' + r.nama + ')' : t.id === 46 ? r.nama + ': ' + r.bid : t.id === 50 ? r.nama + ': ' + r.rek : t.id === 55 ? r.tempat : r[t.key[0]]);
 
+  function urut(t, rows, sap) {
+    const S = sap && sap[t.id], i = 1; if (![30, 31, 54].includes(t.id) || !S || !S.rows.length) return rows;
+    const sisa = [...rows], out = [];
+    for (const p of S.rows) { const j = sisa.findIndex(r => t.id === 54 ? slug(r.rek) === slug(p[i]) : same(r.nama, p[i])); if (j >= 0) out.push(...sisa.splice(j, 1)); }
+    return [...out, ...sisa];
+  }
+  function lengkapi(t, rows, sap) {
+    const S = sap && sap[t.id]; if (![36, 40, 43].includes(t.id) || !S || !S.rows.length) return rows;
+    const ks = t.one ? ['ts2', 'ts1', 'ts0'] : [null, 'masuk', 'lulus', 'm1', 'm2', 'm3'];
+    for (const r of rows) { const p = t.one ? S.rows[0] : S.rows.find(x => x[0] === r.tahun); if (p) ks.forEach((k, i) => { if (k && !clean(r[k]) && clean(p[i]) && num(p[i]) !== 0) { r[k] = p[i]; (r._sap = r._sap || {})[k] = 1; } }); }
+    return rows;
+  }
+
   function check(t, rows, all, sap, analisis) {
     const iss = [], S = sap && sap[t.id], notes = (all.src[t.id] || {}).notes || {}, push = (kind, text, o) => iss.push(Object.assign({ kind, text }, o));
     const groups = {}; let tot = 0, ok = 0, has = 0;
@@ -206,6 +221,7 @@
       const e = rows.filter(r => /[\d•]{5}/.test(r.sert)).map(r => [r, dpr.find(x => same(x.nama, r.nama))]).filter(([r, x]) => x && clean(x.sert) !== clean(r.sert)); if (e.length) push('cek', 'Nomor sertifikat berbeda dengan Tabel 1-I.1', { list: e.map(([r, x]) => r.nama + ': ' + r.sert + ' di sini, ' + x.sert + ' di 1-I.1'), keys: e.map(([r]) => r._k) });
       if (S && !S.n && rows.length) push('beda', 'SAPTO belum menampilkan satu pun dosen tidak tetap; tabel ini ditarik dari PDDikti', { who: rows.length + ' dosen di sheet' });
     }
+    if (t.id === 30 && S && S.rows.length < S.n) push('cek', 'Urutan dosen nomor ' + (S.rows.length + 1) + '–' + S.n + ' belum dicocokkan dengan SAPTO, karena halaman 2–3 daftar dosen belum pernah terbaca', { who: 'nomor 1–' + S.rows.length + ' sudah sama' });
     if (t.id === 30 && S) {
       const B = [], Z = [];
       for (const p of S.rows) {
@@ -224,7 +240,7 @@
       const p = S.rows[0], r = rows[0], L = ['TS-2', 'TS-1', 'TS'], D = [];
       ['ts2', 'ts1', 'ts0'].forEach((k, i) => { if (clean(r[k]) && num(r[k]) !== num(p[i])) D.push(L[i] + ' (' + (TS - 2 + i) + '): ' + p[i] + ' di SAPTO, ' + r[k] + ' di sheet'); else if (!clean(r[k]) && num(p[i]) === 0) D.push(L[i] + ' (' + (TS - 2 + i) + '): masih 0 di SAPTO'); });
       if (D.length) push('beda', 'Data PDDikti di SAPTO belum sesuai', { list: D });
-      if (notes.raw && !clean(r.ts2)) push('cek', 'Sheet berisi persentase kelulusan per angkatan (' + notes.raw.join('; ') + '), sedangkan SAPTO meminta jumlah orang yang lulus');
+      if (notes.raw && (!clean(r.ts2) || r._sap)) push('cek', 'Sheet berisi persentase kelulusan per angkatan (' + notes.raw.join('; ') + '), sedangkan SAPTO meminta jumlah orang yang lulus');
     }
     if (t.id === 40 && S) {
       const D = []; for (const r of rows) { const p = S.rows.find(x => x[0] === r.tahun); if (!p) continue; if (num(p[1]) !== num(r.masuk)) D.push(r.tahun + ': diterima ' + p[1] + ' di SAPTO, ' + r.masuk + ' di sheet'); if (clean(r.m1) && num(p[3]) !== num(r.m1)) D.push(r.tahun + ': lulus 3,5–4 tahun ' + (p[3] || 'kosong') + ' di SAPTO, ' + r.m1 + ' di sheet'); }
@@ -255,12 +271,17 @@
       const D = rows.filter(r => { const p = S.rows.find(p => slug(p[1]) === slug(r.rek)); return p && ['t0', 't1', 't2'].some((k, i) => !!clean(r[k]) !== !!p[3 + i]); }); if (D.length) push('beda', 'Centang tingkat di SAPTO tidak sama dengan sheet', { list: D.map(r => r.rek), keys: D.map(r => r._k) }); }
     const w = clean(analisis) ? clean(analisis).split(/\s+/).length : 0;
     if (w < 10) push('analisis', 'Analisis belum ditulis', { who: '10–1500 kata' }); else if (w > 1500) push('analisis', 'Analisis terlalu panjang', { who: w + ' kata' });
-    const urut = ['kosong', 'bukti', 'beda', 'cek', 'analisis']; iss.sort((a, b) => urut.indexOf(a.kind) - urut.indexOf(b.kind));
+    if (S && !t.sync && t.id !== 45 && t.id !== 54) {
+      const nyata = rows.filter(r => t.cols.some(c => c.type !== 'calc' && !(t.fixed || []).includes(c.k) && clean(r[c.k]))).length, B = [];
+      if (nyata > S.n) B.push(nyata - S.n + ' baris'); if (w >= 10 && !S.an) B.push('analisis');
+      if (B.length) push('salin', B.join(' dan ') + ' sudah ada di sini, belum ada di SAPTO');
+    } else if (S && w >= 10 && !S.an) push('salin', 'Analisis sudah ada di sini, belum ada di SAPTO');
+    const urut = ['kosong', 'bukti', 'analisis', 'cek', 'beda', 'salin']; iss.sort((a, b) => urut.indexOf(a.kind) - urut.indexOf(b.kind));
     const block = iss.some(i => i.kind === 'kosong' || i.kind === 'bukti' || i.kind === 'beda');
     const status = !has ? 'kosong' : block ? 'kurang' : inS && inS >= rows.length ? 'masuk' : 'siap';
     return { iss, tot, ok, pct: tot ? Math.floor(ok / tot * 100) : 0, status, inS, words: w, sapWords: S ? S.an : 0 };
   }
 
-  const api = { TS, T, byId, build, parseSapto, check, clean, num, slug, lbl };
+  const api = { TS, T, byId, urut, lengkapi, build, parseSapto, check, clean, num, slug, lbl };
   if (typeof module !== 'undefined') module.exports = api; else root.Core = api;
 })(typeof self !== 'undefined' ? self : this);
