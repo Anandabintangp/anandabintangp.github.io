@@ -135,6 +135,20 @@ a.polos{text-decoration:none;display:inline-block}
 .cek2.redup{color:var(--redup);font-weight:400;text-decoration:none;cursor:default}
 dialog.lebar{max-width:min(760px,calc(100vw - 28px));width:100%}
 .orang>span{min-width:0}.tanda{max-width:100%;box-sizing:border-box}@media(max-width:760px){.buku td.s small{font-size:.74rem}.buku .tanda{font-size:.72rem;padding:1px 5px}}
+
+.telat,.tepat{display:block;margin-top:-6px;padding-bottom:8px;font-size:.74rem;font-weight:700;white-space:nowrap}
+.telat{color:var(--salah)}.tepat{color:var(--hijau)}
+.pesan.telat2{background:#fbe3e1;color:#7d1414}
+dialog.periksa{max-width:none;width:min(1120px,calc(100vw - 24px));height:calc(100dvh - 24px);max-height:none;padding:0;overflow:hidden}
+.periksa>form{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
+.periksa header{padding:16px 22px;border-bottom:1px solid var(--garis)}
+.periksa .isi2{overflow:auto;padding:16px 22px;display:flex;flex-direction:column;gap:14px;outline:none}
+.periksa .berkas{flex:1 0 420px;width:100%;border:1px solid var(--garis);border-radius:10px;background:var(--latar)}
+.periksa footer{padding:14px 22px;border-top:1px solid var(--garis);background:var(--krem);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}
+.periksa footer .f:first-of-type .i{width:120px}.periksa footer .luas{flex:1 1 240px}.periksa footer .salah{width:100%}
+.buku .tandai{display:block}
+@media(max-width:760px){.periksa header,.periksa .isi2,.periksa footer{padding-inline:14px}.periksa footer .t{padding-inline:14px}}
+@media(max-width:760px){.periksa footer{gap:8px 10px}.periksa footer .f:first-of-type .i{width:84px}.periksa footer .luas{flex:1 1 150px}.periksa footer .f{font-size:.86rem}}
 </style>
 </head>
 <body class="mahasiswa">
