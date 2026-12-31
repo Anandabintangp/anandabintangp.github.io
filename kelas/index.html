@@ -94,7 +94,7 @@ thead th small{display:block;font-weight:400;color:#6b5320}
 .mk{display:grid;gap:20px}.mk>div:first-child{padding:6px 2px 0}.kartu>h2{margin-bottom:14px}
 dialog{border:0;border-radius:20px;padding:26px;max-width:min(480px,calc(100vw - 28px));color:inherit;box-shadow:0 12px 50px rgba(0,0,0,.3)}dialog::backdrop{background:rgba(31,26,26,.6)}
 #kabar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:12px 22px;border-radius:30px;z-index:20;width:max-content;max-width:calc(100vw - 32px)}#kabar:empty{display:none}
-@media(max-width:760px){.masuk{grid-template-columns:minmax(0,1fr)}.sampul{min-height:0}.merek b{font-size:1.25rem}.merek{padding-block:12px}.tab button{padding-inline:8px}
+@media(max-width:760px){.masuk{grid-template-columns:minmax(0,1fr)}.sampul{min-height:0;order:2}.merek b{font-size:1.25rem}.merek{padding-block:12px}.tab button{padding-inline:8px}
  .buku td.s,.buku th.s{min-width:136px;max-width:136px;font-size:.9rem}.gulung{max-height:calc(100vh - 170px)}main{padding-top:14px;gap:14px}}
 @media(prefers-reduced-motion:no-preference){.t,.opsi,.polos{transition:background .15s,border-color .15s}}
 h1,h2,h3,.merek b{font-synthesis:none}
@@ -183,22 +183,25 @@ function hitung(kom,ambil){let j=0,b=0,l=true;for(const c of kom){const w=+c.bob
   j=Math.round(j)/100;l=l&&b===100;return{akhir:j,lengkap:l,huruf:l?huruf(j):""}}
 const kop=(pucuk,nav)=>h`<header class="kepala">${pucuk&&h`<div class="pucuk">${pucuk}</div>`}<div class="merek"><div><b>${PERAN==="d"?"Ruang Dosen":"Ruang Kelas"} Ananda Bintang</b><small>Sastra Indonesia, Fakultas Ilmu Budaya Universitas Padjadjaran</small></div>${nav}</div></header>`;
 /* ---------- masuk ---------- */
-function halamanMasuk(pesan,mode=PERAN==="d"?"dosen":"masuk"){berhenti();
+/* tautan dari dosen membawa kode kelas: .../kelas/#kode=XXXXXX */
+const kodeTautan=()=>(new URLSearchParams(location.hash.slice(1)).get("kode")||"").trim().slice(0,20);
+function halamanMasuk(pesan,mode=PERAN==="d"?"dosen":simpanan.get("pernah")?"masuk":"pin"){berhenti();
   const F={masuk:h`<h2>Masuk</h2><form data-s="masuk" class="tumpuk"><label class="f">NPM<input class="i" name="npm" inputmode="numeric" autocomplete="username" required></label>
     <label class="f">PIN<input class="i" name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required></label><p class="pesan salah" role="alert" hidden></p><button class="t utama">Masuk</button></form>
     <div class="baris"><button class="polos" data-a="mode" data-m="pin">Baru pertama kali? Buat PIN</button></div>`,
-  pin:h`<h2>Buat PIN</h2><p>Kode kelas diberikan dosen saat perkuliahan.</p><form data-s="pin" class="tumpuk"><label class="f">NPM<input class="i" name="npm" inputmode="numeric" autocomplete="username" required></label>
-    <label class="f">Kode kelas<input class="i" name="kode" autocapitalize="characters" autocomplete="off" required></label>
+  pin:h`<h2>Buat PIN</h2><p>Baru pertama kali di sini? Isi NPM-mu, lalu buat PIN. PIN ini dipakai setiap kali masuk.</p><form data-s="pin" class="tumpuk"><label class="f">NPM<input class="i" name="npm" inputmode="numeric" autocomplete="username" required></label>
+    ${kodeTautan()?h`<input type="hidden" name="kode" value="${kodeTautan()}">`:h`<label class="f">Kode kelas<small>Tidak perlu diisi kalau kamu membuka tautan dari dosen</small><input class="i" name="kode" autocapitalize="characters" autocomplete="off" required></label>`}
     <label class="f">PIN baru<small>6 angka yang tidak mudah ditebak</small><input class="i" name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" required></label>
     <label class="f">Ulangi PIN<input class="i" name="pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" required></label><p class="pesan salah" role="alert" hidden></p><button class="t utama">Buat PIN</button></form><div><button class="polos" data-a="mode" data-m="masuk">Sudah punya PIN? Masuk</button></div>`};
   pasang(akar,h`${kop()}<div class="masuk">${PERAN==="m"&&h`<div class="sampul"><h1>Nilai, kuis, dan tugas dalam satu tempat</h1><p>Untuk mata kuliah Semiotika Budaya, Humaniora Digital, serta Teori Sastra dan Kajian Budaya.</p></div>`}<div class="formulir kartu"><div>${pesan&&h`<p class="pesan" role="status">${pesan}</p>`}${F[mode]}</div></div></div>`)}
 aksi.mode=d=>halamanMasuk("",d.m);
-async function pakai(r){if(!r.ok)throw new Galat(r.pesan);sesi={token:r.token};simpanan.set(KS,sesi);await mulai()}
+async function pakai(r){if(!r.ok)throw new Galat(r.pesan);sesi={token:r.token};simpanan.set(KS,sesi);simpanan.set("pernah",1);await mulai()}
 aksi.masuk=async d=>pakai(await api("k_masuk",{p_npm:d.npm,p_pin:d.pin}));
 aksi.pin=async d=>{if(d.pin!==d.pin2)throw new Galat("Kedua PIN belum sama.");await pakai(await api("k_aktivasi",{p_npm:d.npm,p_kode:d.kode,p_pin:d.pin},{coba:1}))};
 aksi.keluar=async()=>{if(sesi)api("keluar",{p_token:sesi.token},{coba:1}).catch(()=>{});sesi=null;simpanan.set(KS,null);halamanMasuk()};
 
 /* ================= MAHASISWA ================= */
+addEventListener("hashchange",()=>{if(!sesi)halamanMasuk()});
 let B,selisih=0,fotoku=null;const kini=()=>Date.now()+selisih;
 async function beranda(){berhenti();[B,fotoku]=await Promise.all([T("k_beranda"),T("k_foto")]);selisih=new Date(B.sekarang)-Date.now();lukisBeranda();
   jam.push(setInterval(()=>{if(!$("form :focus")&&!$("dialog"))lukisBeranda()},30000))}
