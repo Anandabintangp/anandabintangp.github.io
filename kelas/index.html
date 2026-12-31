@@ -161,6 +161,19 @@ dialog.periksa{max-width:none;width:min(1120px,calc(100vw - 24px));height:calc(1
 .buku tbody td.n input.ubah{background:#d6e6fa;color:#123f73;font-weight:700}
 .dari{display:block;padding:2px 4px 8px;font-size:.72rem;font-weight:700;color:#123f73;white-space:nowrap}.dari[hidden]{display:none}
 .kel{width:100%;border-collapse:collapse}.kel th,.kel td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--garis)}.kel .n{text-align:right;font-variant-numeric:tabular-nums}.kel small{display:block;font-weight:700;color:#123f73}.kel tr.ubah td{background:#d6e6fa}
+
+/* layar penuh daftar nilai */
+.penuh,.penuh body{height:100%;overflow:hidden}
+.penuh .kepala,.penuh main>div:has(>#pilih),.penuh .ruangNilai>p.redup{display:none}
+.penuh main{padding:0;display:block;height:100dvh}.penuh main>.kartu{height:100%;border-radius:0;box-shadow:none;padding:8px 12px}
+.penuh .ruangNilai{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:6px}
+.penuh .ruangNilai>.baris{gap:6px 12px}.penuh .ruangNilai .i,.penuh .ruangNilai .baris .t{min-height:36px;padding-block:4px;font-size:.92rem}
+.penuh .ruangNilai>#jmlDinilai{font-size:.88rem;line-height:1.3;max-width:none}
+.penuh .gulung{max-height:none;min-height:0;height:100%;border-radius:8px}
+@media(min-width:900px){.penuh .ruangNilai>.baris{flex-wrap:nowrap}.penuh .ruangNilai>.baris>.baris{flex-wrap:nowrap;gap:8px}.penuh #tnd,.penuh #jns{max-width:170px}.penuh #cari{width:170px!important}.penuh #simpanNilai{font-size:.82rem;line-height:1.2}.penuh .ruangNilai .baris .t{padding-inline:14px;white-space:nowrap}
+.penuh .buku td.s,.penuh .buku th.s{min-width:350px;max-width:350px}.penuh .buku td.s{padding-block:4px}.penuh .buku td.s small{display:inline;margin:0 8px;font-size:.78rem}.penuh .buku td.s small.rapor{display:block;margin-left:0}.penuh .buku td.s .tandai{display:inline;margin-right:10px}.penuh .buku td.s .tanda2{display:inline-flex;margin:1px 10px 0 0;vertical-align:middle}.penuh .buku td.s .dinilai{padding:1px 0;vertical-align:middle}
+.penuh .buku th{padding-block:5px}.penuh .buku td.n input{height:34px}.penuh .buku .cek2{padding-bottom:4px;margin-top:-4px}.penuh .buku .telat,.penuh .buku .tepat{margin-top:-4px;padding-bottom:4px}.penuh .buku .dari{padding:1px 4px 5px}.penuh .buku th.n{min-width:78px}.penuh .buku td.n input{min-width:70px}}
+@media(max-width:899px){.penuh .ruangNilai{overflow:auto;display:block}.penuh .ruangNilai>*+*{margin-top:8px}.penuh .gulung{height:calc(100dvh - 70px)}}
 </style>
 </head>
 <body class="mahasiswa">
