@@ -120,6 +120,7 @@ a.polos{text-decoration:none;display:inline-block}
 .unggah>.kosong{border:2px dashed #c9b7b0;background:#faf6f4}
 .unggah>.tumpuk{flex:1 1 260px}
 .pin{font-size:1.05rem;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.rapor{color:var(--hijau)!important}
 </style>
 </head>
 <body class="mahasiswa">
@@ -182,8 +183,11 @@ document.addEventListener("submit",async e=>{const f=e.target;if(!f.dataset.s)re
 /* ---------- skala nilai Unpad ---------- */
 const SKALA=[[91,"A"],[80,"A-"],[76,"B+"],[72,"B"],[68,"B-"],[61,"C+"],[56,"C"],[45,"D"],[0,"E"]];
 const huruf=n=>SKALA.find(s=>n>=s[0])[1];
-function hitung(kom,ambil){let j=0,b=0,l=true;for(const c of kom){const w=+c.bobot;if(!w)continue;b+=w;const v=ambil(c);if(v==null)l=false;else j+=v*w}
-  j=Math.round(j)/100;l=l&&b===100;return{akhir:j,lengkap:l,huruf:l?huruf(j):""}}
+const golongan=n=>/\buts\b/i.test(n)?"UTS":/\buas\b|makalah/i.test(n)?"UAS":/proyek|proposal/i.test(n)?"PROYEK":"PARTISIPATIF";
+/* rapor: nilai rapor magang; Partisipatif memakai yang lebih tinggi antara rapor dan hitungan presensi, kuis, dan tugas */
+function hitung(kom,ambil,rapor){let j=0,b=0,l=true,pj=0,pb=0,pl=true;for(const c of kom){const w=+c.bobot;if(!w)continue;b+=w;const v=ambil(c),p=golongan(c.nama)==="PARTISIPATIF";if(p)pb+=w;if(v==null)p?pl=false:l=false;else p?pj+=v*w:j+=v*w}
+  const pakai=rapor!=null&&pb>0&&(!pl||rapor*pb>pj);if(pakai){pj=rapor*pb;pl=true}
+  j=Math.round(j+pj)/100;l=l&&pl&&b===100;return{akhir:j,lengkap:l,huruf:l?huruf(j):"",pakai}}
 const kop=(pucuk,nav)=>h`<header class="kepala">${pucuk&&h`<div class="pucuk">${pucuk}</div>`}<div class="merek"><div><b>${PERAN==="d"?"Ruang Dosen":"Ruang Kelas"} Ananda Bintang</b><small>Sastra Indonesia, Fakultas Ilmu Budaya Universitas Padjadjaran</small></div>${nav}</div></header>`;
 /* ---------- masuk ---------- */
 /* tautan dari dosen membawa kode kelas: .../kelas/#kode=XXXXXX */
@@ -215,7 +219,7 @@ function lukisFoto(){pasang(akar,h`${kop(h`<span>${B.nama}, ${B.npm}</span><butt
   <main class="sempit"><section class="kartu unggah">${fotoku?h`<img src="${fotoku}" alt="Fotomu"><div class="tumpuk"><h1>Fotomu sudah tersimpan</h1><p>Terima kasih, ${B.nama}. Tidak ada lagi yang perlu diisi. Hanya kamu dan dosen yang bisa melihat foto ini.</p><div><button class="t" data-a="pilihFoto">Ganti foto</button></div></div>`
   :h`<div class="kosong" aria-hidden="true"></div><div class="tumpuk"><h1>Unggah fotomu</h1><p>Halo, ${B.nama}. Pakai foto wajah yang jelas dan menghadap depan, supaya dosen mudah mengenalimu di kelas. Hanya kamu dan dosen yang bisa melihatnya.</p><div><button class="t utama" data-a="pilihFoto">Pilih foto</button></div></div>`}</section></main>`)}
 function lukisBeranda(){if(B.hanya_foto)return lukisFoto();pasang(akar,h`${kop(h`<span class="aku">${fotoku&&h`<img class="foto" src="${fotoku}" alt="Fotomu">`}${B.nama}, ${B.npm}</span><button data-a="muat">Muat ulang</button>${fotoku&&h`<button data-a="pilihFoto">Ganti foto</button>`}<button data-a="gantiPin">Ganti PIN</button><button class="emas" data-a="keluar">Keluar</button>`)}
-  <main class="sempit">${!fotoku&&h`<section class="kartu ajakan"><div class="tumpuk" style="gap:6px"><h2>Unggah fotomu</h2><p>Pakai foto wajah yang jelas dan menghadap depan, supaya dosen mudah mengenalimu di kelas. Hanya kamu dan dosen yang bisa melihatnya.</p></div><button class="t utama" data-a="pilihFoto">Pilih foto</button></section>`}${B.matkul.length?B.matkul.map(k=>{const semua=k.komponen.filter(c=>+c.bobot),r=hitung(k.komponen,c=>c.nilai),lihat=k.komponen.filter(c=>c.tampil);
+  <main class="sempit">${!fotoku&&h`<section class="kartu ajakan"><div class="tumpuk" style="gap:6px"><h2>Unggah fotomu</h2><p>Pakai foto wajah yang jelas dan menghadap depan, supaya dosen mudah mengenalimu di kelas. Hanya kamu dan dosen yang bisa melihatnya.</p></div><button class="t utama" data-a="pilihFoto">Pilih foto</button></section>`}${B.matkul.length?B.matkul.map(k=>{const semua=k.komponen.filter(c=>+c.bobot),r=hitung(k.komponen,c=>c.nilai,k.rapor),lihat=k.komponen.filter(c=>c.tampil);
    return h`<section class="mk"><div><h1>${k.nama}</h1><p class="redup">Semester ${k.semester} ${k.tahun}${k.kelas&&`, kelas ${k.kelas}`}</p></div>
    ${k.kuis.length>0&&h`<div class="kartu"><h2>Kuis</h2><div class="daftar">${k.kuis.map(q=>{const[s,a]=statusKuis(q);return h`<div class="${a?"hidup":q.mulai&&"selesai"}"><div class="isi"><h3>${q.judul}</h3><span class="cap ${a&&"hidup"}">${s}</span><p class="redup">${q.durasi} menit${q.tutup&&`, ditutup ${tgl(q.tutup)}`}</p>${q.umpan&&h`<p>Catatan dosen: ${q.umpan}</p>`}</div>
       ${a?h`<button class="t utama" data-a="kuis" data-id="${q.id}" data-m="${a}">${a==="mulai"?"Kerjakan kuis":"Lanjutkan kuis"}</button>`:q.skor?.nilai!=null&&(q.skor.lengkap?h`<span class="huruf">${angka(q.skor.nilai)}</span>`:h`<span class="redup">Esai belum dinilai</span>`)}</div>`})}</div></div>`}
@@ -223,7 +227,7 @@ function lukisBeranda(){if(B.hanya_foto)return lukisFoto();pasang(akar,h`${kop(h
       <p class="redup">${t.tenggat?`Tenggat ${tgl(t.tenggat)}`:"Tanpa tenggat"}</p>${t.dikirim?h`<p>Dikumpulkan ${tgl(t.dikirim)}${t.tenggat&&new Date(t.dikirim)>new Date(t.tenggat)&&h` <span class="merah">(terlambat)</span>`}. <a href="${t.tautan}" target="_blank" rel="noopener noreferrer">Buka kirimanmu</a></p>`:lewat&&h`<p class="merah">Tenggat sudah lewat. Kiriman akan ditandai terlambat.</p>`}${t.umpan&&h`<p>Catatan dosen: ${t.umpan}</p>`}</div>
       ${t.nilai!=null?h`<span class="huruf">${angka(t.nilai)}</span>`:h`<button class="t ${!t.dikirim&&"utama"}" data-a="kumpul" data-id="${t.id}">${t.dikirim?"Ganti tautan":"Kumpulkan tugas"}</button>`}</div>`})}</div></div>`}
    <div class="kartu"><h2>Nilai</h2>${lihat.length?h`<div class="rapor">${lihat.map(c=>h`<div><span>${c.nama}${+c.bobot>0&&h` <span class="redup">${angka(c.bobot)}%</span>`}</span><b>${c.nilai==null?"Belum ada":angka(c.nilai)}</b></div>`)}
-     ${semua.every(c=>c.tampil)&&r.lengkap&&h`<div class="rekap"><b>Nilai akhir ${angka(r.akhir)}</b><span>${r.huruf}</span></div>`}</div>`:h`<p class="redup">Belum ada nilai yang dibagikan dosen.</p>`}</div></section>`}):h`<p>Kamu belum terdaftar di mata kuliah yang sedang berjalan.</p>`}</main>`)}
+     ${semua.every(c=>c.tampil)&&r.lengkap&&h`<div class="rekap"><b>Nilai akhir ${angka(r.akhir)}</b><span>${r.huruf}</span></div>${r.pakai&&h`<p class="redup">Nilai presensi, kuis, dan tugas diganti nilai rapor magangmu, ${angka(k.rapor)}.</p>`}`}</div>`:h`<p class="redup">Belum ada nilai yang dibagikan dosen.</p>`}</div></section>`}):h`<p>Kamu belum terdaftar di mata kuliah yang sedang berjalan.</p>`}</main>`)}
 aksi.muat=async()=>{await beranda();kabar("Halaman sudah diperbarui.")};
 aksi.gantiPin=()=>{const d=document.createElement("dialog");pasang(d,h`<form data-s="simpanPin" class="tumpuk"><h2>Ganti PIN</h2><p>PIN ini bisa dilihat dosen, jadi jangan pakai PIN ATM atau PIN HP-mu.</p><label class="f">PIN lama<input class="i" name="lama" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required></label><label class="f">PIN baru<input class="i" name="baru" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" required></label><p class="pesan salah" role="alert" hidden></p><div class="baris"><button class="t utama">Simpan PIN</button><button type="button" class="t" data-a="tutupDialog">Batal</button></div></form>`);document.body.append(d);d.onclose=()=>d.remove();d.showModal()};
 aksi.simpanPin=async(d,f)=>{const r=await T("k_ganti_pin",{p_lama:d.lama,p_baru:d.baru},{coba:1});if(!r.ok)throw new Galat(r.pesan);f.closest("dialog").close();kabar("PIN sudah diganti.")};

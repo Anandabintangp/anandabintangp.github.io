@@ -120,6 +120,7 @@ a.polos{text-decoration:none;display:inline-block}
 .unggah>.kosong{border:2px dashed #c9b7b0;background:#faf6f4}
 .unggah>.tumpuk{flex:1 1 260px}
 .pin{font-size:1.05rem;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.rapor{color:var(--hijau)!important}
 </style>
 </head>
 <body class="dosen">
@@ -182,8 +183,11 @@ document.addEventListener("submit",async e=>{const f=e.target;if(!f.dataset.s)re
 /* ---------- skala nilai Unpad ---------- */
 const SKALA=[[91,"A"],[80,"A-"],[76,"B+"],[72,"B"],[68,"B-"],[61,"C+"],[56,"C"],[45,"D"],[0,"E"]];
 const huruf=n=>SKALA.find(s=>n>=s[0])[1];
-function hitung(kom,ambil){let j=0,b=0,l=true;for(const c of kom){const w=+c.bobot;if(!w)continue;b+=w;const v=ambil(c);if(v==null)l=false;else j+=v*w}
-  j=Math.round(j)/100;l=l&&b===100;return{akhir:j,lengkap:l,huruf:l?huruf(j):""}}
+const golongan=n=>/\buts\b/i.test(n)?"UTS":/\buas\b|makalah/i.test(n)?"UAS":/proyek|proposal/i.test(n)?"PROYEK":"PARTISIPATIF";
+/* rapor: nilai rapor magang; Partisipatif memakai yang lebih tinggi antara rapor dan hitungan presensi, kuis, dan tugas */
+function hitung(kom,ambil,rapor){let j=0,b=0,l=true,pj=0,pb=0,pl=true;for(const c of kom){const w=+c.bobot;if(!w)continue;b+=w;const v=ambil(c),p=golongan(c.nama)==="PARTISIPATIF";if(p)pb+=w;if(v==null)p?pl=false:l=false;else p?pj+=v*w:j+=v*w}
+  const pakai=rapor!=null&&pb>0&&(!pl||rapor*pb>pj);if(pakai){pj=rapor*pb;pl=true}
+  j=Math.round(j+pj)/100;l=l&&pl&&b===100;return{akhir:j,lengkap:l,huruf:l?huruf(j):"",pakai}}
 const kop=(pucuk,nav)=>h`<header class="kepala">${pucuk&&h`<div class="pucuk">${pucuk}</div>`}<div class="merek"><div><b>${PERAN==="d"?"Ruang Dosen":"Ruang Kelas"} Ananda Bintang</b><small>Sastra Indonesia, Fakultas Ilmu Budaya Universitas Padjadjaran</small></div>${nav}</div></header>`;
 /* ---------- masuk ---------- */
 /* tautan dari dosen membawa kode kelas: .../kelas/#kode=XXXXXX */
@@ -228,16 +232,16 @@ const saring=()=>h`${kelasAda().length>1&&h`<select id="kls" class="i" style="wi
 document.addEventListener("input",e=>{if(e.target.id!=="cari")return;cari=e.target.value.toLowerCase();$$("[data-cari]").forEach(r=>r.hidden=cari&&!r.dataset.cari.includes(cari))});
 const kunciCari=p=>(p.nama+p.npm).toLowerCase();
 /* --- buku nilai --- */
-const hasil=p=>hitung(C.komponen,c=>N.get(p.id+"."+c.id)??null);
+const hasil=p=>hitung(C.komponen,c=>N.get(p.id+"."+c.id)??null,C.peserta.find(x=>x.id===p.id)?.rapor);
 function lukisNilai(){const P=C.peserta.filter(p=>!kls||p.kelas===kls),bobot=C.komponen.reduce((a,c)=>a+ +c.bobot,0);
   lukisDosen(P.length||C.peserta.length?h`<div class="tumpuk"><div class="baris antara"><div class="baris">${saring()}</div><div class="baris"><span id="simpanNilai" role="status" class="redup"></span><button class="t" data-a="unduhNilai">Unduh Excel</button></div></div>
   ${bobot!==100&&h`<p class="pesan salah">Total bobot sekarang ${angka(bobot)}%. Atur menjadi 100% di Pengaturan supaya huruf mutu muncul.</p>`}
   <div class="gulung"><table class="buku"><thead><tr><th class="s">Mahasiswa</th>${C.komponen.map(c=>h`<th class="n">${c.nama}<small>${+c.bobot?angka(c.bobot)+"%":"tanpa bobot"}</small></th>`)}<th class="n">Nilai akhir</th><th class="n">Huruf</th></tr></thead><tbody>
-  ${P.map(p=>h`<tr data-m="${p.id}" data-cari="${kunciCari(p)}" ${new Mentah(cari&&!kunciCari(p).includes(cari)?"hidden":"")}><td class="s"><div class="orang">${foto(p.id)}<span>${p.nama}<small>${p.npm}${p.kelas&&`, ${p.kelas}`}${p.catatan&&`, ${p.catatan}`}</small></span></div></td>${C.komponen.map(c=>h`<td class="n"><input data-k="${c.id}" inputmode="decimal" autocomplete="off" aria-label="${c.nama}, ${p.nama}" value="${angka(N.get(p.id+"."+c.id))}"></td>`)}<td class="akhir"></td><td class="huruf"></td></tr>`)}</tbody>
+  ${P.map(p=>h`<tr data-m="${p.id}" data-cari="${kunciCari(p)}" ${new Mentah(cari&&!kunciCari(p).includes(cari)?"hidden":"")}><td class="s"><div class="orang">${foto(p.id)}<span>${p.nama}<small>${p.npm}${p.kelas&&`, ${p.kelas}`}${p.catatan&&`, ${p.catatan}`}</small>${p.rapor!=null&&h`<small class="rapor" data-rapor></small>`}</span></div></td>${C.komponen.map(c=>h`<td class="n"><input data-k="${c.id}" inputmode="decimal" autocomplete="off" aria-label="${c.nama}, ${p.nama}" value="${angka(N.get(p.id+"."+c.id))}"></td>`)}<td class="akhir"></td><td class="huruf"></td></tr>`)}</tbody>
   <tfoot><tr><td class="s">Rata-rata</td>${C.komponen.map(c=>h`<td data-r="${c.id}"></td>`)}<td data-r="akhir"></td><td></td></tr></tfoot></table></div>
   <p class="redup">Pindah sel dengan Enter dan tombol panah. Satu kolom atau blok nilai dari Excel bisa langsung ditempel. Nilai tersimpan otomatis.</p></div>`:h`<div class="tumpuk"><h2>Belum ada mahasiswa di ${M.nama}</h2><p>Tambahkan dari daftar atau salin peserta dari mata kuliah lain.</p><div><button class="t utama" data-a="tab" data-t="mahasiswa">Tambah mahasiswa</button></div></div>`);
   $$("tr[data-m]").forEach(hitungBaris);rata();statusNilai()}
-function hitungBaris(tr){const r=hasil({id:+tr.dataset.m});const e=$(".akhir",tr);e.textContent=r.akhir?angka(r.akhir):"";e.classList.toggle("belum",!r.lengkap);$(".huruf",tr).textContent=r.huruf}
+function hitungBaris(tr){const r=hasil({id:+tr.dataset.m});const e=$(".akhir",tr);e.textContent=r.akhir?angka(r.akhir):"";e.classList.toggle("belum",!r.lengkap);$(".huruf",tr).textContent=r.huruf;const q=$("[data-rapor]",tr);if(q)q.textContent=`Rapor magang ${angka(C.peserta.find(x=>x.id==tr.dataset.m).rapor)}${r.pakai?", dipakai":", tidak dipakai karena hitungan biasa lebih tinggi"}`}
 function rata(){const P=C.peserta.filter(p=>!kls||p.kelas===kls),rt=a=>a.length?angka(a.reduce((x,y)=>x+y,0)/a.length):"";$$("[data-r]").forEach(t=>{t.textContent=t.dataset.r==="akhir"?rt(P.map(hasil).filter(r=>r.lengkap).map(r=>r.akhir)):rt(P.map(p=>N.get(p.id+"."+t.dataset.r)).filter(v=>v!=null))})}
 const tunda=new Map();let jamNilai,kirimBerjalan=null;
 const statusNilai=s=>{const e=$("#simpanNilai");if(e)e.textContent=s||(tunda.size?"Menyimpan":"Semua nilai tersimpan")};
@@ -259,13 +263,13 @@ document.addEventListener("keydown",e=>{const i=e.target;if(!i.matches?.(".buku 
 document.addEventListener("paste",e=>{const i=e.target;if(!i.matches?.(".buku input"))return;const g=e.clipboardData.getData("text").replace(/\r/g,"").replace(/\n+$/,"").split("\n").map(r=>r.split("\t"));if(g.length===1&&g[0].length===1)return;e.preventDefault();const[b,k]=posisi(i);let n=0,x=0;
   g.forEach((r,y)=>r.forEach((v,z)=>{const s=selNilai(b+y,k+z);if(!s)return;if(baca(v)===undefined){x++;return}s.value=v.trim().replace(".",",");ubahNilai(s);n++}));kabar(`${n} nilai ditempel${x?`, ${x} dilewati karena bukan angka 0 sampai 100`:""}.`)});
 /* Bentuk unduhan: baris 1 bobot, dua baris kosong, lalu PROYEK, PARTISIPATIF, UTS, UAS. Kuis, tugas, dan presensi dilebur ke PARTISIPATIF lewat rumus. */
-const GOL=["PROYEK","PARTISIPATIF","UTS","UAS"],golongan=n=>/\buts\b/i.test(n)?"UTS":/\buas\b|makalah/i.test(n)?"UAS":/proyek|proposal/i.test(n)?"PROYEK":"PARTISIPATIF";
+const GOL=["PROYEK","PARTISIPATIF","UTS","UAS"];
 aksi.unduhNilai=async()=>{const P=terpilih(),K=C.komponen.filter(c=>+c.bobot),G=GOL.map(nama=>({nama,k:K.filter(c=>golongan(c.nama)===nama)})).filter(g=>g.k.length),mula=5,ujung=kolom(3+G.length),jumlah=k=>k.reduce((a,c)=>a+ +c.bobot,0),v=(p,c)=>N.get(p.id+"."+c.id)??null;
-  let x=4;const R=[];for(const g of G)if(g.k.length>1){g.dari=kolom(x);x+=g.k.length;g.ke=kolom(x-1);R.push(...g.k)}
-  const isiG=(p,g,b)=>{const n=g.k.map(c=>v(p,c));if(g.k.length===1)return n[0]==null?"":{v:n[0],s:3};const L=`Rincian!${g.dari}${b}:${g.ke}${b}`,W=`Rincian!$${g.dari}$1:$${g.ke}$1`,ada=n.every(y=>y!=null);return{f:`IF(COUNT(${L})<${g.k.length},"",SUMPRODUCT(${W},${L})/SUM(${W}))`,v:ada?g.k.reduce((a,c,i)=>a+c.bobot*n[i],0)/jumlah(g.k):"",s:3}};
-  const nilai={nama:"Nilai",lebar:[5,16,36,10,...G.map(()=>15),13,9,30],beku:4,baris:[[{v:`${M.nama}, ${M.semester} ${M.tahun}`,s:5},"","",{v:"Bobot (%)",s:5},...G.map(g=>R.length&&g.k.length>1?{f:`SUM(Rincian!${g.dari}1:${g.ke}1)`,v:jumlah(g.k),s:2}:{v:jumlah(g.k),s:2})],[],[],["No","NPM","Nama","Kelas",...G.map(g=>g.nama),"NILAI AKHIR","HURUF","Catatan"].map(t=>({v:t,s:1})),
+  let x=4;const R=[],adaR=P.some(p=>p.rapor!=null),lebur=g=>g.k.length>1||adaR&&g.nama==="PARTISIPATIF";for(const g of G)if(lebur(g)){g.dari=kolom(x);x+=g.k.length;g.ke=kolom(x-1);R.push(...g.k)}const kR=kolom(4+R.length);
+  const isiG=(p,g,b)=>{const n=g.k.map(c=>v(p,c));if(!lebur(g))return n[0]==null?"":{v:n[0],s:3};const L=`Rincian!${g.dari}${b}:${g.ke}${b}`,W=`Rincian!$${g.dari}$1:$${g.ke}$1`,ada=n.every(y=>y!=null);const nl=ada?g.k.reduce((a,c,i)=>a+c.bobot*n[i],0)/jumlah(g.k):"",dasar=(k,S=`SUMPRODUCT(${W},${L})/SUM(${W})`)=>`IF(COUNT(${L})<${g.k.length},${k},${S})`;if(adaR&&g.nama==="PARTISIPATIF")return{f:`IF(Rincian!${kR}${b}="",${dasar('""')},MAX(Rincian!${kR}${b},${dasar(0)}))`,v:p.rapor!=null?Math.max(p.rapor,nl||0):nl,s:3};return{f:dasar('""'),v:nl,s:3}};
+  const nilai={nama:"Nilai",lebar:[5,16,36,10,...G.map(()=>15),13,9,30],beku:4,baris:[[{v:`${M.nama}, ${M.semester} ${M.tahun}`,s:5},"","",{v:"Bobot (%)",s:5},...G.map(g=>lebur(g)?{f:`SUM(Rincian!${g.dari}1:${g.ke}1)`,v:jumlah(g.k),s:2}:{v:jumlah(g.k),s:2})],[],[],["No","NPM","Nama","Kelas",...G.map(g=>g.nama),"NILAI AKHIR","HURUF","Catatan"].map(t=>({v:t,s:1})),
     ...P.map((p,i)=>{const b=mula+i,r=hasil(p),n=kolom(4+G.length);return[i+1,p.npm,p.nama,p.kelas,...G.map(g=>isiG(p,g,b)),{f:`IF(COUNT(E${b}:${ujung}${b})<${G.length},"",ROUND(SUMPRODUCT($E$1:$${ujung}$1,E${b}:${ujung}${b})/SUM($E$1:$${ujung}$1),2))`,v:r.lengkap?r.akhir:"",s:4},{f:`IF(${n}${b}="","",LOOKUP(${n}${b},{${SKALA.map(s=>s[0]).reverse().join(",")}},{${SKALA.map(s=>`"${s[1]}"`).reverse().join(",")}}))`,v:r.huruf,s:6},p.catatan]})]};
-  const L=[nilai];if(R.length)L.push({nama:"Rincian",lebar:[5,16,36,10,...R.map(()=>15)],beku:4,baris:[[{v:"Ubah nilai kuis, tugas, dan presensi di lembar ini; lembar Nilai ikut menghitung.",s:0},"","",{v:"Bobot (%)",s:5},...R.map(c=>({v:+c.bobot,s:2}))],[],[],["No","NPM","Nama","Kelas",...R.map(c=>c.nama)].map(t=>({v:t,s:1})),...P.map((p,i)=>[i+1,p.npm,p.nama,p.kelas,...R.map(c=>{const n=v(p,c);return n==null?"":{v:n,s:3}})])]});
+  const L=[nilai];if(R.length)L.push({nama:"Rincian",lebar:[5,16,36,10,...R.map(()=>15),...(adaR?[16]:[])],beku:4,baris:[[{v:"Ubah nilai kuis, tugas, dan presensi di lembar ini; lembar Nilai ikut menghitung."+(adaR?" Kalau rapor magang terisi, PARTISIPATIF memakai yang lebih tinggi.":""),s:0},"","",{v:"Bobot (%)",s:5},...R.map(c=>({v:+c.bobot,s:2}))],[],[],["No","NPM","Nama","Kelas",...R.map(c=>c.nama),...(adaR?["Rapor magang"]:[])].map(t=>({v:t,s:1})),...P.map((p,i)=>[i+1,p.npm,p.nama,p.kelas,...R.map(c=>{const n=v(p,c);return n==null?"":{v:n,s:3}}),...(adaR?[p.rapor==null?"":{v:p.rapor,s:3}]:[])])]});
   unduh(`Nilai ${M.nama} ${M.semester} ${M.tahun.replace("/","-")}${kls?" kelas "+kls:""}`,L)};
 addEventListener("online",()=>{if(tunda.size)kirimNilai()});
 addEventListener("beforeunload",e=>{if(tunda.size)e.preventDefault()});
@@ -353,8 +357,8 @@ aksi.impor=async d=>{const r=d.teks.split(/\r?\n/).map(b=>b.trim()).filter(Boole
 aksi.salin=async d=>{const n=await T("d_peserta_salin",{p_dari:+d.dari,p_ke:M.id});await dosen(M.id);kabar(`${n} mahasiswa disalin.`)};
 aksi.resetPin=async d=>{const p=C.peserta.find(x=>x.id==d.id);if(!await tanya("Atur ulang PIN?",`${p.nama} harus membuat PIN baru lewat tautan kelas.`,"Atur ulang PIN"))return;await T("d_reset_pin",{p_mhs:p.id});await kelas();kabar("PIN sudah diatur ulang.")};
 aksi.mhsHapus=async d=>{const p=C.peserta.find(x=>x.id==d.id);if(!await tanya(`Keluarkan ${p.nama}?`,`Nilainya di ${M.nama} ikut terhapus dan tidak bisa dikembalikan.`,"Keluarkan",true))return;await T("d_peserta_hapus",{p_matkul:M.id,p_mhs:p.id});await dosen(M.id)};
-aksi.mhsUbah=d=>{const p=C.peserta.find(x=>x.id==d.id),g=document.createElement("dialog");pasang(g,h`<form data-s="simpanMhs" class="tumpuk"><h2>Ubah data mahasiswa</h2><input type="hidden" name="id" value="${p.id}"><label class="f">Nama<input class="i" name="nama" value="${p.nama}" required></label><label class="f">NPM<input class="i" name="npm" inputmode="numeric" value="${p.npm}" required></label><label class="f">Kelas<input class="i" name="kelas" value="${p.kelas}"></label><label class="f">Catatan<input class="i" name="catatan" value="${p.catatan}"></label><p class="pesan salah" role="alert" hidden></p><div class="baris"><button class="t utama">Simpan</button><button type="button" class="t" data-a="tutupDialog">Batal</button></div></form>`);document.body.append(g);g.onclose=()=>g.remove();g.showModal()};
-aksi.simpanMhs=async(d,f)=>{await T("d_peserta_ubah",{p_matkul:M.id,p_mhs:+d.id,p_data:d});f.closest("dialog").close();await kelas();kabar("Data mahasiswa disimpan.")};
+aksi.mhsUbah=d=>{const p=C.peserta.find(x=>x.id==d.id),g=document.createElement("dialog");pasang(g,h`<form data-s="simpanMhs" class="tumpuk"><h2>Ubah data mahasiswa</h2><input type="hidden" name="id" value="${p.id}"><label class="f">Nama<input class="i" name="nama" value="${p.nama}" required></label><label class="f">NPM<input class="i" name="npm" inputmode="numeric" value="${p.npm}" required></label><label class="f">Kelas<input class="i" name="kelas" value="${p.kelas}"></label><label class="f">Catatan<input class="i" name="catatan" value="${p.catatan}"></label><label class="f">Nilai rapor magang<small>Khusus mahasiswa magang, 0 sampai 100. Dipakai untuk Partisipatif kalau lebih tinggi dari hitungan presensi, kuis, dan tugas.</small><input class="i" name="rapor" inputmode="decimal" autocomplete="off" value="${angka(p.rapor)}"></label><p class="pesan salah" role="alert" hidden></p><div class="baris"><button class="t utama">Simpan</button><button type="button" class="t" data-a="tutupDialog">Batal</button></div></form>`);document.body.append(g);g.onclose=()=>g.remove();g.showModal()};
+aksi.simpanMhs=async(d,f)=>{const n=baca(d.rapor);if(n===undefined)throw new Galat("Nilai rapor magang harus antara 0 dan 100.");d.rapor=n==null?"":String(n);await T("d_peserta_ubah",{p_matkul:M.id,p_mhs:+d.id,p_data:d});f.closest("dialog").close();await kelas();kabar("Data mahasiswa disimpan.")};
 /* --- pengaturan --- */
 let A;
 function lukisAtur(){A=C.komponen.map(c=>({...c}));lukisAturIsi()}
