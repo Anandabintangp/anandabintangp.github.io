@@ -120,11 +120,11 @@ a.polos{text-decoration:none;display:inline-block}
 .unggah>.kosong{border:2px dashed #c9b7b0;background:#faf6f4}
 .unggah>.tumpuk{flex:1 1 260px}
 .pin{font-size:1.05rem;letter-spacing:.08em;font-variant-numeric:tabular-nums}
-.rapor{color:var(--hijau)!important}
+.rapor{color:#7a5a00!important}
 
 .tanda2{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:4px}
-.tanda{border-radius:6px;padding:1px 8px;font-size:.78rem;font-weight:700;line-height:1.5;background:#e4efe7;color:#285237}
-.tanda.a{background:var(--kuning);color:#000}
+.tanda{border-radius:6px;padding:1px 8px;font-size:.78rem;font-weight:700;line-height:1.5;background:var(--kuning);color:#000}
+.tanda.a{background:#cdebd5;color:#174a28}
 .tanda.keluar{background:#fbe3e1;color:#9d1c1c}
 .tandai{background:none;border:0;padding:3px 0;font:inherit;font-size:.78rem;font-weight:700;color:var(--redup);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .tandai:hover{color:var(--marun)}
@@ -143,12 +143,17 @@ dialog.periksa{max-width:none;width:min(1120px,calc(100vw - 24px));height:calc(1
 .periksa>form{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
 .periksa header{padding:16px 22px;border-bottom:1px solid var(--garis)}
 .periksa .isi2{overflow:auto;padding:16px 22px;display:flex;flex-direction:column;gap:14px;outline:none}
-.periksa .berkas{flex:1 0 420px;width:100%;border:1px solid var(--garis);border-radius:10px;background:var(--latar)}
+.periksa .berkas{flex:1 0 280px;width:100%;border:1px solid var(--garis);border-radius:10px;background:var(--latar)}
 .periksa footer{padding:14px 22px;border-top:1px solid var(--garis);background:var(--krem);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}
 .periksa footer .f:first-of-type .i{width:120px}.periksa footer .luas{flex:1 1 240px}.periksa footer .salah{width:100%}
 .buku .tandai{display:block}
 @media(max-width:760px){.periksa header,.periksa .isi2,.periksa footer{padding-inline:14px}.periksa footer .t{padding-inline:14px}}
 @media(max-width:760px){.periksa footer{gap:8px 10px}.periksa footer .f:first-of-type .i{width:84px}.periksa footer .luas{flex:1 1 150px}.periksa footer .f{font-size:.86rem}}
+
+.dinilai{display:inline-flex;align-items:center;gap:7px;font-size:.84rem;font-weight:700;cursor:pointer;padding:5px 0;white-space:nowrap}
+.dinilai input{width:18px;height:18px;accent-color:var(--hijau);flex:none}
+.buku tbody tr.beres td{background:#edf6ef}
+.periksa .dinilai{align-self:center;padding:0 4px}
 </style>
 </head>
 <body class="mahasiswa">
