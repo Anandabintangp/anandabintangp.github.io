@@ -117,6 +117,12 @@ input[type=range]{accent-color:var(--marun);width:100%}
 .dosen .masuk{grid-template-columns:minmax(0,460px);justify-content:center;padding-top:clamp(28px,9vh,90px)}
 .pucuk a{color:#fff;font-weight:700;text-decoration:none;padding:6px 0}.pucuk a:hover{text-decoration:underline;text-underline-offset:4px}
 a.polos{text-decoration:none;display:inline-block}
+
+.unggah{display:flex;flex-wrap:wrap;gap:28px;align-items:center}
+.unggah>img,.unggah>.kosong{width:200px;height:200px;border-radius:12px;object-fit:cover;flex:none}
+.unggah>.kosong{border:2px dashed #c9b7b0;background:#faf6f4}
+.unggah>.tumpuk{flex:1 1 260px}
+.pin{font-size:1.05rem;letter-spacing:.08em;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body class="mahasiswa">
@@ -146,7 +152,7 @@ async function api(fn,args={},{coba=5}={}){
   for(let n=0;;n++){
     let gagal,batal=new AbortController(),j=setTimeout(()=>batal.abort(),20000);
     try{
-      const r=await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",signal:batal.signal,headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(args)});
+      const r=await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",keepalive:fn==="k_keluar",signal:batal.signal,headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(args)});
       if(r.ok){const t=await r.text();return t?JSON.parse(t):null}
       const e=await r.json().catch(()=>({}));
       if(r.status<500&&r.status!==429&&r.status!==408){
@@ -189,11 +195,11 @@ function halamanMasuk(pesan,mode=PERAN==="d"?"dosen":simpanan.get("pernah")?"mas
   const F={masuk:h`<h2>Masuk</h2><form data-s="masuk" class="tumpuk"><label class="f">NPM<input class="i" name="npm" inputmode="numeric" autocomplete="username" required></label>
     <label class="f">PIN<input class="i" name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required></label><p class="pesan salah" role="alert" hidden></p><button class="t utama">Masuk</button></form>
     <div class="baris"><button class="polos" data-a="mode" data-m="pin">Baru pertama kali? Buat PIN</button></div>`,
-  pin:h`<h2>Buat PIN</h2><p>Baru pertama kali di sini? Isi NPM-mu, lalu buat PIN. PIN ini dipakai setiap kali masuk.</p><form data-s="pin" class="tumpuk"><label class="f">NPM<input class="i" name="npm" inputmode="numeric" autocomplete="username" required></label>
+  pin:h`<h2>Buat PIN</h2><p>Baru pertama kali di sini? Isi NPM-mu, lalu buat PIN. PIN ini dipakai setiap kali masuk dan bisa dilihat dosen, jadi jangan pakai PIN ATM atau PIN HP-mu.</p><form data-s="pin" class="tumpuk"><label class="f">NPM<input class="i" name="npm" inputmode="numeric" autocomplete="username" required></label>
     ${kodeTautan()?h`<input type="hidden" name="kode" value="${kodeTautan()}">`:h`<label class="f">Kode kelas<small>Tidak perlu diisi kalau kamu membuka tautan dari dosen</small><input class="i" name="kode" autocapitalize="characters" autocomplete="off" required></label>`}
     <label class="f">PIN baru<small>6 angka yang tidak mudah ditebak</small><input class="i" name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" required></label>
     <label class="f">Ulangi PIN<input class="i" name="pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" required></label><p class="pesan salah" role="alert" hidden></p><button class="t utama">Buat PIN</button></form><div><button class="polos" data-a="mode" data-m="masuk">Sudah punya PIN? Masuk</button></div>`};
-  pasang(akar,h`${kop()}<div class="masuk">${PERAN==="m"&&h`<div class="sampul"><h1>Nilai, kuis, dan tugas dalam satu tempat</h1><p>Untuk mata kuliah Semiotika Budaya, Humaniora Digital, serta Teori Sastra dan Kajian Budaya.</p></div>`}<div class="formulir kartu"><div>${pesan&&h`<p class="pesan" role="status">${pesan}</p>`}${F[mode]}</div></div></div>`)}
+  pasang(akar,h`${kop()}<div class="masuk">${PERAN==="m"&&h`<div class="sampul"><h1>Unggah fotomu untuk kelas</h1><p>Masuk dengan NPM dan PIN, lalu unggah foto wajahmu supaya dosen mudah mengenalimu. Untuk mata kuliah Semiotika Budaya, Humaniora Digital, serta Teori Sastra dan Kajian Budaya.</p></div>`}<div class="formulir kartu"><div>${pesan&&h`<p class="pesan" role="status">${pesan}</p>`}${F[mode]}</div></div></div>`)}
 aksi.mode=d=>halamanMasuk("",d.m);
 async function pakai(r){if(!r.ok)throw new Galat(r.pesan);sesi={token:r.token};simpanan.set(KS,sesi);simpanan.set("pernah",1);await mulai()}
 aksi.masuk=async d=>pakai(await api("k_masuk",{p_npm:d.npm,p_pin:d.pin}));
@@ -204,10 +210,14 @@ aksi.keluar=async()=>{if(sesi)api("keluar",{p_token:sesi.token},{coba:1}).catch(
 addEventListener("hashchange",()=>{if(!sesi)halamanMasuk()});
 let B,selisih=0,fotoku=null;const kini=()=>Date.now()+selisih;
 async function beranda(){berhenti();[B,fotoku]=await Promise.all([T("k_beranda"),T("k_foto")]);selisih=new Date(B.sekarang)-Date.now();lukisBeranda();
-  jam.push(setInterval(()=>{if(!$("form :focus")&&!$("dialog"))lukisBeranda()},30000))}
+  if(!B.hanya_foto)jam.push(setInterval(()=>{if(!$("form :focus")&&!$("dialog"))lukisBeranda()},30000))}
 function statusKuis(q){const n=kini();if(q.kirim)return["Sudah dikirim"];if(q.mulai)return n<=new Date(q.batas)?["Sedang dikerjakan","lanjut"]:["Waktu habis, jawaban tersimpan"];
   if(q.buka&&n<new Date(q.buka))return["Dibuka "+tgl(q.buka)];if(q.tutup&&n>=new Date(q.tutup))return["Sudah ditutup"];return["Dibuka sekarang","mulai"]}
-function lukisBeranda(){pasang(akar,h`${kop(h`<span class="aku">${fotoku&&h`<img class="foto" src="${fotoku}" alt="Fotomu">`}${B.nama}, ${B.npm}</span><button data-a="muat">Muat ulang</button>${fotoku&&h`<button data-a="pilihFoto">Ganti foto</button>`}<button data-a="gantiPin">Ganti PIN</button><button class="emas" data-a="keluar">Keluar</button>`)}
+/* tampilan sementara: hanya unggah foto; diatur dosen di Pengaturan */
+function lukisFoto(){pasang(akar,h`${kop(h`<span>${B.nama}, ${B.npm}</span><button data-a="gantiPin">Ganti PIN</button><button class="emas" data-a="keluar">Keluar</button>`)}
+  <main class="sempit"><section class="kartu unggah">${fotoku?h`<img src="${fotoku}" alt="Fotomu"><div class="tumpuk"><h1>Fotomu sudah tersimpan</h1><p>Terima kasih, ${B.nama}. Tidak ada lagi yang perlu diisi. Hanya kamu dan dosen yang bisa melihat foto ini.</p><div><button class="t" data-a="pilihFoto">Ganti foto</button></div></div>`
+  :h`<div class="kosong" aria-hidden="true"></div><div class="tumpuk"><h1>Unggah fotomu</h1><p>Halo, ${B.nama}. Pakai foto wajah yang jelas dan menghadap depan, supaya dosen mudah mengenalimu di kelas. Hanya kamu dan dosen yang bisa melihatnya.</p><div><button class="t utama" data-a="pilihFoto">Pilih foto</button></div></div>`}</section></main>`)}
+function lukisBeranda(){if(B.hanya_foto)return lukisFoto();pasang(akar,h`${kop(h`<span class="aku">${fotoku&&h`<img class="foto" src="${fotoku}" alt="Fotomu">`}${B.nama}, ${B.npm}</span><button data-a="muat">Muat ulang</button>${fotoku&&h`<button data-a="pilihFoto">Ganti foto</button>`}<button data-a="gantiPin">Ganti PIN</button><button class="emas" data-a="keluar">Keluar</button>`)}
   <main class="sempit">${!fotoku&&h`<section class="kartu ajakan"><div class="tumpuk" style="gap:6px"><h2>Unggah fotomu</h2><p>Pakai foto wajah yang jelas dan menghadap depan, supaya dosen mudah mengenalimu di kelas. Hanya kamu dan dosen yang bisa melihatnya.</p></div><button class="t utama" data-a="pilihFoto">Pilih foto</button></section>`}${B.matkul.length?B.matkul.map(k=>{const semua=k.komponen.filter(c=>+c.bobot),r=hitung(k.komponen,c=>c.nilai),lihat=k.komponen.filter(c=>c.tampil);
    return h`<section class="mk"><div><h1>${k.nama}</h1><p class="redup">Semester ${k.semester} ${k.tahun}${k.kelas&&`, kelas ${k.kelas}`}</p></div>
    ${k.kuis.length>0&&h`<div class="kartu"><h2>Kuis</h2><div class="daftar">${k.kuis.map(q=>{const[s,a]=statusKuis(q);return h`<div class="${a?"hidup":q.mulai&&"selesai"}"><div class="isi"><h3>${q.judul}</h3><span class="cap ${a&&"hidup"}">${s}</span><p class="redup">${q.durasi} menit${q.tutup&&`, ditutup ${tgl(q.tutup)}`}</p>${q.umpan&&h`<p>Catatan dosen: ${q.umpan}</p>`}</div>
@@ -218,7 +228,7 @@ function lukisBeranda(){pasang(akar,h`${kop(h`<span class="aku">${fotoku&&h`<img
    <div class="kartu"><h2>Nilai</h2>${lihat.length?h`<div class="rapor">${lihat.map(c=>h`<div><span>${c.nama}${+c.bobot>0&&h` <span class="redup">${angka(c.bobot)}%</span>`}</span><b>${c.nilai==null?"Belum ada":angka(c.nilai)}</b></div>`)}
      ${semua.every(c=>c.tampil)&&r.lengkap&&h`<div class="rekap"><b>Nilai akhir ${angka(r.akhir)}</b><span>${r.huruf}</span></div>`}</div>`:h`<p class="redup">Belum ada nilai yang dibagikan dosen.</p>`}</div></section>`}):h`<p>Kamu belum terdaftar di mata kuliah yang sedang berjalan.</p>`}</main>`)}
 aksi.muat=async()=>{await beranda();kabar("Halaman sudah diperbarui.")};
-aksi.gantiPin=()=>{const d=document.createElement("dialog");pasang(d,h`<form data-s="simpanPin" class="tumpuk"><h2>Ganti PIN</h2><label class="f">PIN lama<input class="i" name="lama" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required></label><label class="f">PIN baru<input class="i" name="baru" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" required></label><p class="pesan salah" role="alert" hidden></p><div class="baris"><button class="t utama">Simpan PIN</button><button type="button" class="t" data-a="tutupDialog">Batal</button></div></form>`);document.body.append(d);d.onclose=()=>d.remove();d.showModal()};
+aksi.gantiPin=()=>{const d=document.createElement("dialog");pasang(d,h`<form data-s="simpanPin" class="tumpuk"><h2>Ganti PIN</h2><p>PIN ini bisa dilihat dosen, jadi jangan pakai PIN ATM atau PIN HP-mu.</p><label class="f">PIN lama<input class="i" name="lama" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required></label><label class="f">PIN baru<input class="i" name="baru" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" required></label><p class="pesan salah" role="alert" hidden></p><div class="baris"><button class="t utama">Simpan PIN</button><button type="button" class="t" data-a="tutupDialog">Batal</button></div></form>`);document.body.append(d);d.onclose=()=>d.remove();d.showModal()};
 aksi.simpanPin=async(d,f)=>{const r=await T("k_ganti_pin",{p_lama:d.lama,p_baru:d.baru},{coba:1});if(!r.ok)throw new Galat(r.pesan);f.closest("dialog").close();kabar("PIN sudah diganti.")};
 aksi.kumpul=d=>{const t=B.matkul.flatMap(k=>k.tugas).find(t=>t.id==d.id),g=document.createElement("dialog");
   pasang(g,h`<form data-s="kirimTugas" class="tumpuk"><h2>${t.judul}</h2><p>Unggah berkas ke Google Drive, atur aksesnya menjadi "Siapa saja yang memiliki link", lalu tempel tautannya di sini.</p><input type="hidden" name="id" value="${t.id}"><label class="f">Tautan berkas<input class="i" name="tautan" type="url" placeholder="https://" value="${t.tautan}" required></label><label class="f">Catatan untuk dosen<small>Boleh dikosongkan</small><textarea class="i" name="catatan" maxlength="2000">${t.catatan}</textarea></label><p class="pesan salah" role="alert" hidden></p><div class="baris"><button class="t utama">Kumpulkan tugas</button><button type="button" class="t" data-a="tutupDialog">Batal</button></div></form>`);
@@ -237,11 +247,14 @@ aksi.simpanFoto=async()=>{const s=jadiJpeg(P0.c,150000);try{await T("k_foto_simp
 /* --- pengerjaan kuis --- */
 let K=null;
 aksi.kuis=async d=>{const q=B.matkul.flatMap(k=>k.kuis).find(q=>q.id==d.id);
-  if(d.m==="mulai"&&!await tanya(q.judul,`Waktunya ${q.durasi} menit dan langsung berjalan setelah kamu mulai. Jawaban tersimpan otomatis.`,"Mulai kuis"))return;
+  if(d.m==="mulai"&&!await tanya(q.judul,`Waktunya ${q.durasi} menit dan langsung berjalan setelah kamu mulai. Jawaban tersimpan otomatis. Tetaplah di halaman ini, karena setiap kali kamu keluar dari halaman kuis, jumlah dan lamanya tercatat untuk dosen.`,"Mulai kuis"))return;
   berhenti();const r=await T("k_mulai_kuis",{p_kuis:q.id});selisih=new Date(r.sekarang)-Date.now();
   const lokal=simpanan.get("kuis"+q.id+"."+B.npm);K={...r,urut:Math.max(r.urut,lokal?.urut||0),ubah:false,akhir:new Date(r.batas).getTime()};
   if(lokal&&lokal.urut>=r.urut){K.jawaban=lokal.jawaban;K.ubah=true}
-  lukisKuis();const k=K;T("k_gambar",{p_kuis:q.id}).then(G=>{if(K===k)pasangGambar(G)}).catch(()=>kabar("Gambar soal belum termuat. Muat ulang halaman kalau soalnya memakai gambar.",7000))};
+  lukisKuis();const k=K;catat(true,0);T("k_gambar",{p_kuis:q.id}).then(G=>{if(K===k)pasangGambar(G)}).catch(()=>kabar("Gambar soal belum termuat. Muat ulang halaman kalau soalnya memakai gambar.",7000))};
+let pergi=0,antre=Promise.resolve();
+const catat=(pulang,detik)=>{const id=K?.id;if(id)antre=antre.then(()=>T("k_keluar",{p_kuis:id,p_pulang:pulang,p_detik:detik},{coba:pulang?4:1})).catch(()=>{})};
+document.addEventListener("visibilitychange",()=>{if(!K||K.habis)return;if(document.hidden){pergi=Date.now();catat(false,0)}else if(pergi){catat(true,Math.max(1,Math.round((Date.now()-pergi)/1000)));pergi=0}});
 const pasangGambar=G=>{for(const[id,d]of Object.entries(G)){const e=$("#s"+id);if(e&&!e.nextElementSibling?.matches(".gambar")){const i=new Image;i.className="gambar";i.alt="Gambar untuk soal ini";i.src=d;e.after(i)}}};
 const terjawab=()=>K.soal.filter(s=>String(K.jawaban[s.id]??"").trim()!=="").length;
 function lukisKuis(){pasang(akar,h`<div class="waktu"><div><strong>${K.judul}</strong><br><span id="simpan" role="status">Jawaban tersimpan otomatis</span></div><div class="baris"><span id="jml"></span><b id="jam"></b></div></div><main class="sempit tumpuk">${K.petunjuk&&h`<p style="white-space:pre-wrap">${K.petunjuk}</p>`}
