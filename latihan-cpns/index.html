@@ -211,6 +211,25 @@ details.lama{margin:0 0 12px}details.lama summary{cursor:pointer;font-weight:700
 .dnav2{grid-template-columns:auto auto 1fr auto;align-items:center}.dnav2 .ragu{grid-column:auto;order:0}.dnav2 .maju{grid-column:4}.sesi .kbd{display:block}
 .sheet{top:50%;bottom:auto;transform:translateY(-50%);border-radius:20px;max-width:560px}
 }
+/* ===== papan kotret ===== */
+.papan{display:flex;flex-direction:column;grid-column:1/-1}.papan h6{margin:0}
+.ptop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.ptop .btn{padding:8px 12px;min-height:44px;font-size:14px}.ptop .btn .ic{width:18px;height:18px}
+.ptop .alat{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}.ptop .alat .btn{border:0;border-radius:0;background:var(--card)}.ptop .alat .btn.on{background:var(--pri);color:var(--onpri)}
+.kertas{position:relative;height:min(62vh,420px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background-color:var(--card);background-image:radial-gradient(circle,var(--line) 1.2px,transparent 1.3px);background-size:22px 22px}
+.kertas canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.kertas p{position:absolute;inset:0;display:grid;place-items:center;text-align:center;margin:0;padding:20px;color:var(--mut);font-size:14px;pointer-events:none}
+@media (max-width:600px){.ptop .btn{flex:1;padding:8px}.ptop .alat{flex:1 1 100%;order:2}.ptop .ur{order:3}.ptop h6{flex:1}.ptop .tp{flex:none}}
+@media (min-width:900px){
+.judul,.waktu{grid-row:1}.utama{grid-row:2}.papan{grid-column:1;grid-row:3}.sisi{grid-row:2/span 2}
+}
+@media (min-width:1100px){
+.kotret .sgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kotret .judul,.kotret .utama{grid-column:1/span 2}.kotret .waktu{grid-column:3}.kotret .pilih{display:block;grid-column:4;grid-row:1}
+.kotret .papan{grid-column:3/span 2;grid-row:2;align-self:start;position:sticky;top:80px}
+.kotret .kertas{height:calc(100vh - 190px);min-height:340px;max-height:760px}
+.kotret .sisi{grid-column:1/-1;grid-row:3;position:static}.kotret .sisi .gulung{max-height:none}.kotret .sisi .nums{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}
+}
+@media (min-width:1100px) and (max-width:1279px){.ptop .btn{padding:8px 10px}.ptop .btn .ic{display:none}.kotret .pilih .btn{padding:10px 8px}.kotret .dnav2{grid-template-columns:1fr 1fr}.kotret .dnav2 .ragu{grid-column:1/-1;order:3}.kotret .dnav2 .maju{grid-column:auto}}
 </style>
 </head>
 <body><div id="app"></div>
@@ -2117,7 +2136,7 @@ to:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
 ul:'<path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15l2 2 3-4"/>',
 mat:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21a2 2 0 0 1 2-2h13"/>',
 bulan:'<path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/>',
-x:'<path d="M6 6l12 12M18 6L6 18"/>',bintang:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+x:'<path d="M6 6l12 12M18 6L6 18"/>',pena:'<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M13 7l4 4"/>',hapus:'<path d="M8 20l-5-5L14 4l6 6-10 10z"/><path d="M8 9l7 7M10 20h10"/>',bintang:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
 grid:'<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/>',
 kiri:'<path d="M15 5l-7 7 7 7"/>',kanan:'<path d="M9 5l7 7-7 7"/>',
 api:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5"/>'};
@@ -2203,8 +2222,8 @@ function soalRun(r){if(cacheRun.id!==r.start){cacheRun={id:r.start,L:itemsRun(r)
 function sesi(){const d=U(),r=d.run;if(!r)return home();const L=soalRun(r),it=L[r.i],a=r.ans[r.i],w=r.waktu,fs=d.opsi.fs||1,tryout=r.kind==="tryout";
 const sub=tryout?(r.i<30?"TWK":r.i<65?"TIU":"TKP"):subDari(it),t=topOf(it.tg),terbuka=r.langsung&&r.lihat[r.i],k=kunciSoal(it),ditandai=!!d.tanda[k],jaw=Object.keys(r.ans).length,rg=Object.values(r.rag).filter(Boolean).length,per=w.mode==="per";
 const akhir=r.i===r.n-1,lanjutLbl=terbuka||a!=null||per?"Soal berikutnya":"Lewati";
-catatJam(r);const ujian=r.kind==="tryout"||r.kind==="acak",akhirLbl=ujian?"Akhiri ujian":"Selesai";
-sesiFrame(`<div class="sesi fs${fs}"><header class="sh"><button class="kembali" data-a="keluarSesi">${I("kiri")} Kembali</button><span class="sp"></span><span class="nama">${esc(user)}</span><span class="timer" id="tms" aria-hidden="true"></span><button class="ib" data-a="fs" aria-label="Ubah ukuran huruf"><b>Aa</b></button></header>
+catatJam(r);const ujian=r.kind==="tryout"||r.kind==="acak",akhirLbl=ujian?"Akhiri ujian":"Selesai",papanAda=ujian||sub==="TIU",papanBuka=papanAda&&d.opsi.papan!==0;
+sesiFrame(`<div class="sesi fs${fs}${papanBuka?" kotret":""}"><header class="sh"><button class="kembali" data-a="keluarSesi">${I("kiri")} Kembali</button><span class="sp"></span><span class="nama">${esc(user)}</span><span class="timer" id="tms" aria-hidden="true"></span><button class="ib" data-a="fs" aria-label="Ubah ukuran huruf"><b>Aa</b></button></header>
 <div class="sgrid"><section class="card judul"><h6>${ujian?"Tryout":"Latihan"}</h6><h2>${esc(r.title)}</h2>${ujian?`<div class="pels">${[["TWK",0,30],["TIU",30,65],["TKP",65,110]].map(([s,x,y])=>{let n=0;for(let j=x;j<y;j++)if(r.ans[j]!=null)n++;const p=Math.round(100*n/(y-x));return`<button class="pel ${r.i>=x&&r.i<y?"on":""}" data-a="pel" data-x="${x}" aria-label="${SUBNAMA[s]}, ${p}% terjawab"><span>${s}<b>${p}%</b></span><div class="bar"><i style="width:${p}%"></i></div></button>`}).join("")}</div>`:`<p class="note">${jaw} dari ${r.n} soal dijawab</p>`}</section>
 <section class="card waktu"><h6>${w.mode==="none"?"Waktu Berjalan":per?(terbuka?"Waktu Dijeda":"Waktu Soal Ini"):"Sisa Waktu"}</h6><div class="tick" id="tm"><span><b>00</b>Jam</span><span><b>00</b>Menit</span><span><b>00</b>Detik</span></div></section>
 <section class="card pilih"><h6>Daftar Soal</h6>${per?`<p class="note">Soal maju otomatis.</p>`:`<button class="btn g big" data-a="daftar">${I("grid")} Pilih Soal</button>`}</section>
@@ -2215,9 +2234,11 @@ ${terbuka?opsiBahas(it,a):`<div class="opts" role="group" aria-label="Pilihan ja
 <div class="dnav2">${per?"<span></span>":`<button class="btn g" data-a="nav" data-x="-1" ${r.i?"":"disabled"}>${I("kiri")} Sebelumnya</button>`}<label class="ragu ${r.rag[r.i]?"on":""}"><input type="checkbox" data-a="ragu" ${r.rag[r.i]?"checked":""}> Ragu-ragu</label>
 ${akhir?`<button class="btn akhir maju" data-a="kumpul">${akhirLbl}</button>`:`<button class="btn p maju" data-a="nav" data-x="1"><span><span class="pj">Soal </span><span class="jd">Selanjutnya</span></span> ${I("kanan")}</button>`}</div>
 <p class="kbd">Pintasan: A–E memilih jawaban · ← → pindah soal · R ragu-ragu</p></section>
-<aside class="card sisi"><h6>Daftar Soal</h6>${per?`<p class="note">Mode batas waktu tiap soal: nomor tidak bisa dipilih langsung.</p>`:`<div class="gulung">${gridNums(r,L)}</div>`}<button class="btn akhir big" data-a="kumpul">${akhirLbl}</button></aside></div><div id="sheet"></div></div>`);
+${papanAda?`<section class="card papan">${papanBuka?`<div class="ptop"><h6>Papan Kotret</h6><span class="sp"></span><div class="alat" role="group" aria-label="Alat tulis"><button class="btn" data-a="kalat" data-x="pena">${I("pena")} Pena</button><button class="btn" data-a="kalat" data-x="hapus">${I("hapus")} Penghapus</button></div><button class="btn g ur" id="kun" data-a="kurung">Urungkan</button><button class="btn g ur" id="kbr" data-a="kbersih">Bersihkan</button><button class="ib tp" data-a="papan" aria-label="Tutup papan kotret">${I("x")}</button></div><div class="kertas" id="kertas"><canvas aria-label="Papan kotret untuk soal nomor ${r.i+1}"></canvas><p>Kotret di sini dengan jari, pena, atau tetikus.<br>Setiap soal punya halaman sendiri.</p></div>`:`<button class="btn g big" data-a="papan">${I("pena")} Buka papan kotret</button>`}</section>
+`:""}<aside class="card sisi"><h6>Daftar Soal</h6>${per?`<p class="note">Mode batas waktu tiap soal: nomor tidak bisa dipilih langsung.</p>`:`<div class="gulung">${gridNums(r,L)}</div>`}<button class="btn akhir big" data-a="kumpul">${akhirLbl}</button></aside></div><div id="sheet"></div></div>`);
 {const g=document.querySelector(".sisi .gulung"),c=g&&g.querySelector(".cur");if(c)g.scrollTop=c.offsetTop-g.offsetTop-g.clientHeight/2;const kunci=r.start+":"+r.i;if(sesi.akhir!==kunci){sesi.akhir=kunci;const u=document.querySelector(".utama"),y=u.getBoundingClientRect().top+scrollY-document.querySelector(".sh").offsetHeight-10;if(scrollY>y)scrollTo(0,y)}}
 if(r.langsung&&a!=null&&!terbuka){r.lihat[r.i]=1;save();return sesi()}
+pasangPapan(r);
 const cur=document.querySelector(".ujian-side .cur");if(cur&&cur.scrollIntoViewIfNeeded)cur.scrollIntoViewIfNeeded(false);
 const el=document.getElementById("tm"),bb=el.querySelectorAll("b"),isi=s=>{s=Math.max(0,Math.ceil(s));[Math.floor(s/3600),Math.floor(s%3600/60),s%60].forEach((v,k)=>bb[k].textContent=String(v).padStart(2,"0"));const k=document.getElementById("tms");k.textContent=fmtW(s);k.classList.toggle("hot",el.classList.contains("hot"))},upd=()=>{const n=Date.now();if(w.mode==="total"){const s=(r.start+w.dtk*1e3-n)/1000;isi(s);el.classList.toggle("hot",s<300);if(s<=0)return selesai()}
 else if(w.mode==="per"){if(terbuka)return;const s=(r.qMulai+w.dtk*1e3-n)/1000;isi(s);el.classList.toggle("hot",s<10);if(s<=0){if(r.i<r.n-1){r.i++;r.qMulai=Date.now();save();sesi()}else selesai()}}else isi((n-r.start)/1000)};
@@ -2259,6 +2280,43 @@ const num=(r,j)=>`<button class="${r.ans[j]!=null?"j":""} ${r.rag[j]?"r":""} ${r
 function konfirmasiKumpul(){const r=U().run,kos=r.n-Object.keys(r.ans).length,rg=Object.values(r.rag).filter(Boolean).length,el=document.getElementById("sheet");
 el.innerHTML=`<div class="sheet-bg" data-a="tutup"></div><div class="sheet"><h3>Akhiri ujian sekarang?</h3><p>${kos?`<b>${kos} soal</b> belum dijawab. `:"Semua soal sudah dijawab. "}${rg?`${rg} soal masih ditandai ragu-ragu.`:""}</p>${kos?`<p class="note">Di SKD tidak ada pengurangan nilai untuk jawaban salah, jadi lebih baik semua soal diisi.</p>`:""}
 <div class="row2"><button class="btn g big" data-a="tutup">Kembali</button><button class="btn p big" data-a="selesai">Akhiri ujian</button></div></div>`}
+
+/* ---------- papan kotret ---------- */
+/* Coretan disimpan per akun dan per sesi di IndexedDB, terpisah dari progres supaya tidak menghabiskan kuota localStorage. */
+let KOT={id:null,p:{},un:{}},alatK="pena",roK=null,dbKot=null;
+const bukaDb=()=>dbKot||(dbKot=new Promise((ok,no)=>{const q=indexedDB.open("latihan-cpns-kotret",1);q.onupgradeneeded=()=>q.result.createObjectStore("k");q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}));
+function muatKotret(r){if(KOT.id===r.start&&KOT.u===user)return;tulisKotret();const K=KOT={id:r.start,u:user,p:{},un:{}};
+K.siap=bukaDb().then(db=>new Promise(ok=>{const q=db.transaction("k").objectStore("k").get(K.u);q.onsuccess=()=>{const v=q.result;if(v&&v.id===K.id)for(const k in v.p)if(!(K.p[k]&&(K.p[k].length||K.un[k]&&K.un[k].length)))K.p[k]=v.p[k];ok()};q.onerror=()=>ok()})).catch(()=>{}).then(()=>{if(KOT===K)gambarK()})}
+function tulisKotret(){const K=KOT;clearTimeout(K.tm);if(!K.ubah)return;K.ubah=0;K.siap.then(bukaDb).then(db=>{db.transaction("k","readwrite").objectStore("k").put({id:K.id,p:K.p},K.u)}).catch(()=>{})}
+const ubahK=()=>{const K=KOT;K.ubah=1;clearTimeout(K.tm);K.tm=setTimeout(tulisKotret,500)};
+const halK=()=>{const i=U().run.i;return KOT.p[i]||(KOT.p[i]=[])};
+const riwK=()=>{const i=U().run.i;return KOT.un[i]||(KOT.un[i]=[])};
+function catatK(){const u=riwK();u.push(halK().slice());if(u.length>60)u.shift()}
+/* satu goresan = [x0,y0,x1,y1,...] dalam piksel CSS; diperkecil hanya bila papan lebih sempit daripada coretannya */
+function skalaK(W,H){let x=0,y=0;for(const g of halK())for(let i=0;i<g.length;i+=2){if(g[i]>x)x=g[i];if(g[i+1]>y)y=g[i+1]}return Math.min(1,x?W/x:1,y?H/y:1)}
+function ruasK(c,g,i){const n=g.length;if(n===2){c.beginPath();c.arc(g[0],g[1],c.lineWidth/2,0,7);c.fill();return}
+const mx=(g[i-2]+g[i])/2,my=(g[i-1]+g[i+1])/2;c.beginPath();if(i===2)c.moveTo(g[0],g[1]);else c.moveTo((g[i-4]+g[i-2])/2,(g[i-3]+g[i-1])/2);c.quadraticCurveTo(g[i-2],g[i-1],mx,my);if(i===n-2)c.lineTo(g[i],g[i+1]);c.stroke()}
+function gambarK(){const kt=document.getElementById("kertas");if(!kt||!user||!U().run)return;const cv=kt.querySelector("canvas"),W=kt.clientWidth,H=kt.clientHeight,d=devicePixelRatio||1,L=halK();if(!W||!H)return;
+if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}
+const c=cv.getContext("2d"),s=cv._s=skalaK(W,H);c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.setTransform(d*s,0,0,d*s,0,0);c.lineWidth=2.4;c.lineCap=c.lineJoin="round";c.strokeStyle=c.fillStyle=getComputedStyle(kt).color;
+for(const g of L){if(g.length===2)ruasK(c,g,0);else for(let i=2;i<g.length;i+=2)ruasK(c,g,i)}
+kt.querySelector("p").hidden=!!L.length;kt.querySelector("p").style.display=L.length?"none":"";document.getElementById("kun").disabled=!riwK().length;document.getElementById("kbr").disabled=!L.length;
+document.querySelectorAll('[data-a="kalat"]').forEach(b=>{const on=b.dataset.x===alatK;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)})}
+function kenaK(g,x,y,t){if(g.length===2)return Math.hypot(g[0]-x,g[1]-y)<t;for(let i=2;i<g.length;i+=2){const ax=g[i-2],ay=g[i-1],dx=g[i]-ax,dy=g[i+1]-ay,l=dx*dx+dy*dy,k=l?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)):0;if(Math.hypot(ax+k*dx-x,ay+k*dy-y)<t)return true}return false}
+function pasangPapan(r){if(roK){roK.disconnect();roK=null}const kt=document.getElementById("kertas");if(!kt)return;muatKotret(r);const cv=kt.querySelector("canvas");let akt=null,g=null,hapus=false,pena=0;
+const titik=e=>{const b=cv.getBoundingClientRect(),s=cv._s||1;return[Math.round((e.clientX-b.left)/s*10)/10,Math.round((e.clientY-b.top)/s*10)/10]};
+const gosok=e=>{const [x,y]=titik(e),L=halK(),n=L.length,t=11/(cv._s||1);for(let i=n-1;i>=0;i--)if(kenaK(L[i],x,y,t))L.splice(i,1);if(L.length!==n){ubahK();gambarK()}};
+const batal=()=>{if(akt==null)return;const u=riwK();if(u.length){KOT.p[U().run.i]=u.pop();ubahK()}akt=g=null;gambarK()};
+cv.onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();
+/* telapak tangan: saat pena aktif, sentuhan diabaikan dan goresan sentuh yang telanjur mulai dibatalkan */
+if(e.pointerType==="pen"){pena=Date.now();if(akt!=null)batal()}else if(e.pointerType==="touch"&&Date.now()-pena<1500)return;
+if(akt!=null)return;akt=e.pointerId;try{cv.setPointerCapture(akt)}catch(_){}hapus=alatK==="hapus"||e.button===5||!!(e.buttons&32);catatK();
+if(hapus)gosok(e);else{g=titik(e);halK().push(g);ubahK();gambarK()}};
+cv.onpointermove=e=>{if(e.pointerType==="pen")pena=Date.now();if(e.pointerId!==akt)return;e.preventDefault();const E=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const v of E.length?E:[e]){if(hapus){gosok(v);continue}const [x,y]=titik(v),n=g.length;if(Math.hypot(x-g[n-2],y-g[n-1])<1.2)continue;g.push(x,y);ruasK(cv.getContext("2d"),g,n)}};
+const lepas=e=>{if(e.pointerId!==akt)return;if(e.pointerType==="pen")pena=Date.now();akt=null;if(hapus){const u=riwK();if(u.length&&u[u.length-1].length===halK().length)u.pop()}g=null;ubahK();gambarK()};
+cv.onpointerup=lepas;cv.onpointercancel=lepas;cv.oncontextmenu=e=>e.preventDefault();
+roK=new ResizeObserver(()=>{if(akt==null)gambarK()});roK.observe(kt);gambarK()}
+addEventListener("pagehide",()=>tulisKotret());
 
 /* ---------- hasil ---------- */
 function selesai(){clearInterval(tick);const d=U(),r=d.run;if(!r)return home();catatJam(r,1);const L=soalRun(r),tryout=r.kind==="tryout"||r.kind==="acak";
@@ -2386,6 +2444,8 @@ tandaiK:k=>{const d=U();if(d.tanda[k])delete d.tanda[k];else{const it=cariItem(k
 daftar:()=>daftarSoal(),tutup:()=>{document.getElementById("sheet").innerHTML=""},loncat:j=>{const r=U().run;r.i=+j;save();sesi()},
 kumpul:()=>konfirmasiKumpul(),selesai:()=>selesai(),
 keluarSesi:()=>{catatJam(U().run,1);save();toast("Sesi disimpan. Lanjutkan kapan saja dari beranda.");home()},
+papan:()=>{const d=U();d.opsi.papan=d.opsi.papan===0?1:0;tulisKotret();save();sesi()},kalat:x=>{alatK=x;gambarK()},
+kurung:()=>{const u=riwK();if(u.length){KOT.p[U().run.i]=u.pop();ubahK();gambarK()}},kbersih:()=>{if(halK().length){catatK();KOT.p[U().run.i]=[];ubahK();gambarK()}},
 fs:()=>{const d=U();d.opsi.fs=(d.opsi.fs||1)%3+1;save();sesi()},
 hasil:()=>hasil(),bahas:f=>{bahas.f=f;bahas()},filter:f=>{bahas.f=f;bahas()},
 ultab:t=>ulasan(t),mbag:b=>materi(b),lompat:id=>{const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:"smooth"})},
